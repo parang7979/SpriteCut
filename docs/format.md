@@ -1,21 +1,21 @@
-# 레시피와 출력 버전 1
+# Recipe and output format, version 1
 
-## 외부 모션 가져오기
+## Import external motion
 
-여러 캐릭터나 동작을 동시에 보여 주는 GIF는 먼저 옮길 캐릭터의 이동 범위를 고정 사각형으로 자른다. 제작 기록에는 원본에서 그 사각형의 위치와 크기, 사용할 프레임 구간을 남긴다. 디코딩한 프레임의 표시 시간을 합산해 도약·돌진·충돌처럼 박자가 바뀌는 순간을 찾는다. 같은 자세가 여러 장 이어져도 그 시간은 재생에 포함한다.
+If a GIF shows several characters or motions, first crop a fixed rectangle containing the target character’s full range of motion. Record the rectangle’s position and size in the source and the frame interval used. Sum decoded frame durations to locate timing changes such as takeoff, dash, and impact. Include the exposure time of consecutive identical poses.
 
-키 포즈마다 무엇을 읽을 수 있는지 확인한 뒤 추적점을 고른다. 예를 들어 내려찍기는 얼굴이 향하는 방향, 머리와 발이 그리는 회전, 몸 전체의 높이, 처음 지면에 닿는 부위를 각각 본다. 발광 잔상이나 섬광이 몸을 덮으면 마지막으로 보인 자세와 다시 보이는 자세를 기록하고, 그 사이에 보완한 동작과 사용자가 추가한 연출을 제작 기록에 명시한다. [낙하와 공중제비 검수](production-pilot.md#게임에서-낙하와-착지-확인하기)
+Choose tracking points after checking what each key pose reveals. For a downward slam, inspect face direction, rotation of the head and feet, whole-body height, and the first part to touch the ground separately. If a luminous trail or flash obscures the body, record the last visible pose and the first pose visible afterward. Document the movement inferred between them and any staging added by the user. [Fall and somersault review](production-pilot.md#review-falling-and-landing-in-the-game)
 
-참고·이전 버전·수정본은 같은 경과 시간과 바닥선에서 재생한다. 각도나 변위를 비교할 때는 어느 영상 또는 시트를 쟀는지, 시작·끝 프레임과 사용한 기준점을 수치와 함께 적는다.
+Play the reference, previous revision, and revised clip on the same timeline and ground line. For angle or displacement measurements, record the video or sheet, start and end frames, and landmarks used alongside each value.
 
-`spritecut retarget character.json reference.json extracted`는 새 폴더에 원본 관절점 `landmarks.json`과 대상 캐릭터의 `motion.json`을 쓴다. 다음 두 명령으로 엔진용 시트를 만든다.
+`spritecut retarget character.json reference.json extracted` writes the source landmarks to `landmarks.json` and the target character’s poses to `motion.json` in a new directory. Run the next two commands to create engine-ready sheets.
 
 ```shell
 spritecut animate character.json extracted/motion.json compiled
 spritecut bake compiled/recipe.json sheets
 ```
 
-`reference.json` 예시는 가까운 팔을 옮긴다. 좌표는 디코딩한 프레임이나 잘라낸 셀의 왼쪽 위부터 센 픽셀이다. 같은 방향을 바라보는 참고 자료와 대상 리그를 선택한다.
+The following `reference.json` example transfers the near arm. Coordinates are pixels measured from the top left of a decoded frame or cropped cell. Choose a reference and target rig facing the same direction.
 
 ```json
 {
@@ -35,20 +35,20 @@ spritecut bake compiled/recipe.json sheets
 }
 ```
 
-| `source.file` | 프레임·시간·관절 입력 |
+| `source.file` | Frame, timing, and joint input |
 |---|---|
-| 로컬 영상 | FFmpeg와 ffprobe를 PATH에 두거나 `--ffmpeg`, `--ffprobe`로 지정한다. 첫 비디오 스트림의 표시 타임스탬프 차이와 마지막 프레임 길이를 사용한다. 먼저 필요한 구간을 클립으로 준비한다. |
-| 애니메이션 GIF·WebP | 프레임별 표시 시간을 읽는다. 시간이 없는 자료에는 `source.fps`를 지정한다. |
-| 균일 격자 PNG | `source.cell: [폭, 높이]`, `frames`, `fps` 또는 `durations_ms`를 준다. 왼쪽 위부터 행 순서로 사용한다. |
-| 간격이나 크기가 다른 포즈가 섞인 PNG | `source.rects`에 원본 왼쪽 위 기준 `[x, y, 폭, 높이]`를 재생 순서대로 넣는다. 예를 들어 `"rects": [[18, 20, 8, 9], [2, 1, 10, 6]], "durations_ms": [100, 45]`는 아래쪽 포즈부터 읽는다. `fps`로 일정한 시간도 줄 수 있다. 사각형 목록이 격자와 장수를 대신한다. |
-| sprite-gen 스트립·아틀라스 | `*.strip.json`과 같은 이름의 PNG, 또는 `manifest.json`과 지정된 `sprite_sheet_alpha`를 함께 둔다. 아틀라스의 여러 동작 중 하나를 `source.state`로 고른다. `frame_layout.rows`의 사각형 순서와 해당 상태의 `durations_ms` 또는 `fps`를 읽는다. 스트립은 `frames/w/h`로 자르고 `fps` 또는 `delay_ms`를 따른다. |
-| Blender `.blend` | 아래의 본 대응을 사용한다. Blender가 PATH에 없으면 `--blender`로 실행 파일을 지정한다. |
+| Local video | Put FFmpeg and ffprobe on PATH or specify them with `--ffmpeg` and `--ffprobe`. Timing uses differences between presentation timestamps in the first video stream and the duration of its last frame. Trim the desired segment first. |
+| Animated GIF or WebP | Read per-frame display durations. Supply `source.fps` for sources without timing. |
+| Uniform PNG grid | Set `source.cell: [width, height]`, `frames`, and either `fps` or `durations_ms`. Cells play in row order from the top left. |
+| PNG with irregularly sized or spaced poses | List `[x, y, width, height]` rectangles relative to the source’s top left in playback order in `source.rects`. For example, `"rects": [[18, 20, 8, 9], [2, 1, 10, 6]], "durations_ms": [100, 45]` reads the lower pose first. Use `fps` for uniform timing. The rectangle list replaces the grid and frame count. |
+| sprite-gen strip or atlas | Keep the PNG matching the `*.strip.json` basename, or supply `manifest.json` with its designated `sprite_sheet_alpha`. Select an atlas motion with `source.state`. The importer reads rectangle order from `frame_layout.rows` and timing from the state’s `durations_ms` or `fps`. Strips use `frames/w/h` and `fps` or `delay_ms`. |
+| Blender `.blend` | Use the bone mapping below. If Blender is outside PATH, pass its executable with `--blender`. |
 
-2D 입력은 첫 프레임에 모든 점을 지정하고, 이후에는 직전 프레임의 작은 RGB 패치를 현재 프레임에서 찾아 이동량을 구한다. `patch_radius` 기본 3px, `search_radius` 기본 6px다. 카메라가 움직이면 골반 이동에도 카메라 이동이 포함된다. 같은 색의 양손이 교차하거나 팔이 몸통 뒤로 숨는 구간은 전후 프레임에 보정점을 넣는다. 출력의 `manual`은 직접 지정한 점이고 `review`는 무늬가 부족하거나 픽셀 차이가 큰 점이다. 검수할 때는 표시된 점 외에도 궤적이 반대 손으로 넘어갔는지 확인한다.
+For 2D input, mark every point on the first frame. On subsequent frames the tracker searches for a small RGB patch from the preceding frame to estimate displacement. Defaults are 3 px for `patch_radius` and 6 px for `search_radius`. Camera movement contributes to measured pelvis movement. Add corrective landmarks around intervals where similar-colored hands cross or an arm passes behind the torso. In the output, `manual` marks hand-specified points and `review` flags weak texture or large pixel differences. Also check for tracks jumping to the opposite hand.
 
-포즈 사각형의 관절점은 각 사각형 왼쪽 위에서 잰다. 크기가 다르면 최대 폭·높이에 맞춰 오른쪽과 아래쪽에 투명 여백을 더하며 원본 배율을 유지한다. 사각형 안에서 인물의 위치가 크게 바뀌면 그 프레임의 점을 직접 지정한다. 골반 이동량까지 추출할 때는 각 사각형에서 바닥선과 기준 피벗의 위치를 먼저 맞춘다.
+Measure pose landmarks from the top left of each rectangle. For unequal rectangles, the importer pads on the right and bottom to the maximum width and height, preserving source scale. Specify points manually on frames where the subject shifts far within its rectangle. Align the ground line and reference pivot across rectangles before extracting pelvis displacement.
 
-Blender에서는 위 예시의 `source`를 다음처럼 바꾼다. 본 이름과 화면 방향은 각 파일에 맞춘다.
+For Blender, replace the example’s `source` with the following. Adapt bone names and screen directions to the file.
 
 ```json
 {
@@ -58,26 +58,26 @@ Blender에서는 위 예시의 `source`를 다음처럼 바꾼다. 본 이름과
 }
 ```
 
-양 끝을 포함하는 `range`를 생략하면 선택한 액션의 범위, 액션도 생략하면 현재 씬 범위를 쓴다. 지정한 액션은 NLA 혼합을 꺼서 샘플링한다. 매 프레임 제약이 평가된 본의 월드 좌표를 읽는다. `axes`는 화면 오른쪽·아래 방향에 대응하는 월드 축이고 기본값은 `["X","-Z"]`다. `axes` 대신 `camera`에 카메라 이름을 주면 렌더 좌표로 투영한다. 장면 FPS와 FPS 기준값으로 프레임 시간을 계산한다.
+The inclusive `range` defaults to the selected action’s range, or to the current scene range if no action is given. For an explicit action, sampling disables NLA blending. Each frame reads the world coordinates of bones after constraint evaluation. `axes` maps world axes to screen right and down and defaults to `["X","-Z"]`. To project into render coordinates, specify a camera name in `camera` in place of `axes`. Frame durations use the scene FPS and FPS base.
 
-대상 파츠 이름을 `segments`의 키로 쓰고, `tip`에 그 파츠의 정지 축 끝을 나타내는 파츠 이름 또는 셀 좌표를 준다. 소스 선분의 화면 각도에서 대상의 정지 각도와 부모 회전을 빼서 로컬 각도를 만든다. 선분별 `offset_deg`로 두 화풍의 기준 자세 차이를 보정할 수 있다. 선택 입력 `root: {"part":"pelvis","point":"hip","scale":[0,0.25]}`는 첫 샘플 대비 세로 이동을 대상 픽셀로 환산한다. 가로·세로 배율을 각각 설정한다. 재생 반복은 최상위 `loop`로 지정하며 기본값은 false다. 접지와 주기당 전진량은 제작자가 판정해 추가한다.
+Use target part names as keys in `segments`. For each `tip`, supply the part name or cell coordinates marking the end of its rest axis. The local angle is the source segment’s screen angle minus the target rest angle and parent rotation. Per-segment `offset_deg` compensates for differences in rest pose between art styles. The optional `root: {"part":"pelvis","point":"hip","scale":[0,0.25]}` converts vertical travel relative to the first sample to target pixels. Horizontal and vertical scale are independent. Top-level `loop` controls repeat playback and defaults to false. The author identifies contacts and adds travel per cycle.
 
-### Blender 팔꿈치와 손등의 방향 기록
+### Record Blender elbow and hand orientation
 
-팔의 회전으로 드러나는 면까지 옮길 때는 `source.bones`에 어깨·팔꿈치·손목과 검지·중지·새끼손가락의 뿌리를 등록한다. `source.arm_surfaces`에는 다음처럼 그 관절점 이름을 연결한다. 양손은 `left`와 `right`로 각각 지정한다.
+To transfer the surfaces revealed by arm rotation, register the shoulder, elbow, wrist, and index, middle, and little-finger knuckles in `source.bones`. Map those landmark names in `source.arm_surfaces` as below. Specify each hand under `left` or `right`.
 
 ```json
 {"right": {"shoulder": "shoulder", "elbow": "elbow", "wrist": "wrist",
            "index": "index_knuckle", "middle": "middle_knuckle", "little": "little_knuckle"}}
 ```
 
-`landmarks.json`의 각 프레임에서 `arm_surfaces.right.hand`와 `elbow`를 읽는다. `angle_deg`는 각각 손등·팔꿈치 안쪽이 카메라를 향할 때 0°이며, 손목→중지와 팔꿈치→손목 축에 대한 오른손 법칙으로 잰 연속각이다. `facing_dot`은 해당 면의 법선과 카메라 방향의 내적으로, 양수면 그 면이 관찰자 쪽이다. 겹친 다른 파츠가 실제로 가리는지는 렌더에서 확인한다. 손가락 점들이 일렬이 되거나 팔이 카메라를 향하는 등 방향을 읽기 어려운 프레임은 `estimated: true`, `facing_dot: null`로 표시한다. 그 각도는 읽을 수 있는 양옆 프레임의 시각으로 보간하며 구간 끝에서는 가장 가까운 값을 쓴다. 한 구간 전체를 읽을 수 없으면 해당 면을 알려 준다.
+Read `arm_surfaces.right.hand` and `elbow` in each `landmarks.json` frame. `angle_deg` is zero when the back of the hand or inside of the elbow, respectively, faces the camera. It is a continuous right-hand-rule angle about the wrist-to-middle-knuckle or elbow-to-wrist axis. `facing_dot` is the dot product of the surface normal and the direction to the camera. A positive value faces the viewer. Check actual occlusion by other parts in the render. Frames with ambiguous orientation, such as collinear finger landmarks or an arm pointed at the camera, carry `estimated: true` and `facing_dot: null`. Angles interpolate by timestamp between readable neighbors and use the nearest value at interval ends. If a whole interval is unreadable, the tool identifies the affected surface.
 
-제작자는 측정한 면이 정면·옆면·등면 중 어느 원화에 대응하는지 정해 파츠 재질에 적용한다. 화면 안에서 관절을 굽히는 `motion.json`의 각도와 용도가 다르다. [표면 원화 등록과 검수](attack-motion.md#몸통과-검을-든-팔의-표면-회전)
+The author maps each measured surface to front, side, or back artwork and applies it to the part material. Angles in `motion.json` control joint bending in the screen plane. [Surface artwork registration and review](attack-motion.md#torso-and-sword-arm-surface-rotation)
 
-### 기존 달리기에 참고 팔만 적용하기
+### Apply reference arms to an existing run
 
-절차적으로 만든 달리기 레시피에 아래 필드를 추가하고 평소처럼 `animate`와 `bake`를 실행한다. `motion`은 이 레시피 기준 경로다. 지정한 파츠의 로컬 각도를 참고 포즈와 섞는다. `weight` 0은 기존 각도, 1은 참고 각도다. 원본과 대상의 한 주기를 정규화한 뒤 각 프레임의 표시 시간에 따라 짧은 회전 방향으로 보간한다. `phase`는 대상 주기의 시작에서 읽을 참고 위치다. 예를 들어 참고의 착지가 주기 1/4 지점이면 0.25로 둔다. 대상의 다리·골반을 유지하려면 팔 파츠만 나열한다. 참고 클립은 `loop: true`인 포즈 레시피여야 한다.
+Add the following fields to a procedural run recipe and run `animate` and `bake` as usual. Resolve `motion` relative to this recipe. The listed parts’ local angles blend with the reference pose. A `weight` of 0 keeps the original angle and 1 uses the reference angle. The tool normalizes each clip to one cycle and interpolates along the shorter rotation using the frame durations. `phase` is the reference position to sample at the start of the target cycle. For example, use 0.25 for a reference touchdown one quarter of the way through the cycle. List only arm parts to preserve the target legs and pelvis. The reference clip must be a pose recipe with `loop: true`.
 
 ```json
 {
@@ -89,77 +89,77 @@ Blender에서는 위 예시의 `source`를 다음처럼 바꾼다. 본 이름과
 }
 ```
 
-참고 스트립에서 같은 그림이 이어지면 각 프레임의 표시 시간을 더해 착지와 팔의 위상을 맞춘다.
+If identical images repeat in the reference strip, add their frame durations when aligning touchdown and arm phase.
 
-## 베이크 레시피
+## Bake recipe
 
-[깃발 예제 소스](../tools/check_bake.py)는 작은 입력 이미지와 이 형식의 레시피를 생성한다. 제작 루트의 `selection.json`과 새 작업의 `revision.json`은 입력을 고정하고 작업 버전을 구분하는 제작 기록이다. 게임에서 읽을 프레임과 재질 인덱스는 베이크한 `sheets/clips.json`에 저장한다. [제작 기준표와 병렬 작업 규칙](production-pilot.md#새-세션과-병렬-제작)
+The [pennant example](../tools/check_bake.py) generates small input images and a recipe in this format. The production root’s `selection.json` and each new revision’s `revision.json` pin inputs and identify revisions. Game playback reads the baked frame and material index in `sheets/clips.json`. [Production selections and parallel work](production-pilot.md#new-sessions-and-parallel-production)
 
-| 입력 필드 | 의미 |
+| Input field | Meaning |
 |---|---|
-| `version`, `cell`, `pivot` | 버전 1, 출력 한 칸의 [폭, 높이], 셀 좌표계의 공통 피벗 |
-| `materials` | 레시피 기준 상대 PNG 경로. color 필수. normal 생략 시 정지 컬러로 생성하고 emissive 생략 시 투명 처리 |
-| `uv` | 파츠 원본 아틀라스의 [x,y] 좌표. 텍셀 경계가 정수이며 엔진의 0~1 정규화 UV와 단위가 다르다 |
-| `triangles` | 꼭짓점 번호 3개씩. 배열 순서로 뒤에서 앞으로 합성한다 |
-| `clips` | 동작명은 영문 소문자·숫자·하이픈·밑줄. 각 동작에 frames와 선택적 columns, loop, cycle_advance_px를 둔다 |
-| `frames[]` | 각 꼭짓점의 출력 셀 좌표 vertices, 양의 정수 ms, 선택적 contacts 이름 목록. 점의 순서는 uv와 같다 |
-| `frames[].materials` | 픽셀 모핑에 쓸 프레임별 PNG. color, normal, emissive 중 지정한 맵만 기본 경로를 대체하며 아틀라스 크기와 UV는 같다. 노말 경로를 어느 쪽에도 지정하지 않으면 해당 프레임의 컬러로 생성한다 |
-| `rest_depths`, `frames[].depths` | 깊이 회전의 선택 입력. UV 순서대로 정지 표면의 Z와 해당 프레임 표면의 Z를 px로 기록한다. XY 꼭짓점은 이미 셀에 투영된 좌표다. 베이커가 삼각형의 전후 공간 방향으로 노말을 돌린다. 레이어 가림은 기존 삼각형 순서를 따른다. |
+| `version`, `cell`, `pivot` | Version 1, output cell [width, height], and shared pivot in cell coordinates |
+| `materials` | PNG paths relative to the recipe. Color is required. Omitted normals are generated from rest color. Omitted emission is transparent. |
+| `uv` | [x,y] coordinates in the source parts atlas. Integers mark texel edges. Engine UVs normalized to 0–1 use different units. |
+| `triangles` | Vertex indices in groups of three. Array order composites back to front. |
+| `clips` | Clip names use lowercase English letters, digits, hyphens, and underscores. Each clip has frames and optional columns, loop, and cycle_advance_px. |
+| `frames[]` | Output cell coordinates in vertices, positive integer duration in ms, and an optional contacts name list. Vertex order matches uv. |
+| `frames[].materials` | Per-frame PNGs for pixel morphing. Specify color, normal, or emissive to override individual default paths with the same atlas size and UVs. If neither level supplies a normal, generate it from this frame’s color. |
+| `rest_depths`, `frames[].depths` | Optional depth rotation input. In UV order, record rest and per-frame surface Z values in pixels. XY vertices are already projected into the cell. The baker rotates normals using the triangle’s spatial orientation before and after deformation. Occlusion follows the existing triangle order. |
 
-`bake`는 동작별로 세 장의 RGBA PNG와 공통 `clips.json`을 쓴다. 각 동작의 `maps`에 상대 파일명, `frames[]`에 x·y·w·h·ms·contacts가 있다. 각 PNG에서 같은 사각형을 읽고, 셀 피벗을 같은 월드 좌표에 놓는다. 노말 맵은 +Y가 위쪽이다. 이미시브 알파는 컬러의 실루엣 안에서만 유효하다.
+`bake` writes three RGBA PNGs per clip and a shared `clips.json`. Each clip’s `maps` holds relative filenames, and `frames[]` contains x, y, w, h, ms, and contacts. Read the same rectangle from each PNG and place the cell pivot at the same world coordinates. In the normal map, +Y points up. Emissive alpha is valid only within the color silhouette.
 
-평균 지면 속도(px/s)는 `cycle_advance_px`를 전체 시간(초)으로 나눈 값이다. 프레임에 `root_x_px`가 있으면 게임은 클립 시작 월드 X에 이 누적 위치를 더해 셀 피벗을 배치한다. 셀 안의 발 접점 X에도 같은 값을 더해 미끄러짐을 잰다. 전체 이동량은 `cycle_advance_px`에 이미 포함되어 있다. 프레임 위치가 없는 기존 등속 보행은 경과 비율에 전체 이동량을 곱한다. 게임 속도를 바꾸면 재생률도 같은 비율로 보정한다. 입력 UV, 셀, 포즈 좌표는 부동소수점을 허용하며 셀 밖 그림은 잘린다.
+Average ground speed (px/s) equals `cycle_advance_px` divided by total duration in seconds. If a frame has `root_x_px`, place its cell pivot at the clip’s starting world X plus this cumulative position. Add the same position to the foot contact’s cell X to measure slide. The total travel is already included in `cycle_advance_px`. For older constant-speed gaits without frame positions, multiply total travel by the elapsed fraction of the cycle. When changing game movement speed, scale the playback rate by the same factor. Input UV, cell, and pose coordinates accept floating-point values. Artwork outside the cell is clipped.
 
-## 크기가 다른 모션의 피벗 정렬
+## Align pivots across different cell sizes
 
-한 캐릭터는 같은 그림 축척과 해부학적 접지 기준점을 쓰고 각 모션은 자세와 장비에 필요한 셀 크기로 굽는다. 게임은 동작을 바꿀 때 해당 `clips.json`의 `pivot`과 프레임 사각형을 함께 읽는다. 프레임 왼쪽 위의 화면 위치는 `캐릭터 기준점 − pivot × 표시 배율`이다. 세 재질은 같은 사각형과 위치를 사용한다. 접지가 비어 있는 공중 프레임도 같은 캐릭터 기준점을 따르며 월드 이동은 게임이 적용한다.
+Use the same artwork scale and anatomical ground anchor throughout a character’s motions. Bake each motion into a cell large enough for the pose and equipment. When switching motions, read the new `clips.json` pivot and frame rectangle together. The frame’s screen top left equals `character anchor − pivot × display scale`. All three materials use the same rectangle and position. Airborne frames with empty contacts still follow the character anchor. The game applies world movement.
 
-예를 들어 64×64 대기는 피벗이 (32, 61)이고, 위에 24px을 더한 64×88 점프는 (32, 85)다. 게임에서 같은 배율로 두 피벗을 같은 위치에 놓으면 모션 전환 시 발 기준선이 이어진다. 미리보기에서 자동 확대할 때는 모든 모션의 셀 사각형을 각 피벗 기준으로 겹친 범위로 배율을 한 번 정하고 창 크기가 바뀔 때 다시 계산한다.
+For example, a 64×64 idle has pivot (32, 61). Adding 24 px above it for a 64×88 jump gives pivot (32, 85). Placing both pivots at the same point and scale preserves the foot line during the switch. For preview auto-zoom, align all motion cell rectangles by pivot, choose one scale from their combined bounds, and recalculate when the window resizes.
 
-## 방향 원화 버전 1
+## Directional artwork, version 1
 
-`views inspect`와 `views prepare`는 컷아웃 저작에 앞서 방향별 원화를 등록한다. 개별 PNG와 한 시트에서 잘라낸 방향을 같은 레시피에 등록할 수 있다.
+`views inspect` and `views prepare` register directional artwork before cutout authoring. A recipe can combine individual PNGs with views cropped from a sheet.
 
-| 공통 입력 | 의미 |
+| Common input | Meaning |
 |---|---|
-| `version`, `cell`, `height` | 버전 1, 최종 셀의 정수 [폭, 높이], 기준 방향의 지면~정수리 목표 높이(px) |
-| `pivot` | 모든 셀이 공유할 정수 [x, y]. y는 접지선이다. 생략하면 가로 중앙, 세로는 몸을 가운데 배치하는 발 높이다. 안테나·장비 여백을 고려해 지정할 수 있다. |
-| `reference` | 기준 방향. 생략하면 표준 순서에서 처음 존재하는 뷰 |
-| `resample`, `tolerance_px` | 최종 축소 필터 `lanczos`(기본) 또는 `nearest`. 비율 검수 허용 편차는 최종 셀 기준 기본 2px |
-| `asymmetry` | 캐릭터의 어느 쪽에 장비·무늬가 있는지 기록하는 선택 목록 |
-| `views` | 방향별 입력 목록. inspect는 일부만 있어도 되며, prepare에는 다섯 방향이 필요하다. |
+| `version`, `cell`, `height` | Version 1, integer final cell [width, height], and target ground-to-crown height in the reference view (px) |
+| `pivot` | Shared integer [x, y]. The y coordinate is the contact line. Defaults to the horizontal center and the foot height that centers the body vertically. Set it explicitly to allow for antennas or equipment. |
+| `reference` | Reference direction. Defaults to the first available view in standard order. |
+| `resample`, `tolerance_px` | Final downsampling filter, `lanczos` (default) or `nearest`. Proportion review tolerance defaults to 2 px in the final cell. |
+| `asymmetry` | Optional list recording which anatomical side carries equipment or markings |
+| `views` | Directional input list. Inspection accepts a subset. Full preparation requires five views. |
 
-| 방향별 입력 | 의미 |
+| Per-view input | Meaning |
 |---|---|
-| `direction` | 고정 출력 순서 `front`, `front_right`, `right`, `back_right`, `back`. 오른쪽은 화면 기준 |
-| `image`, `origin` | 레시피 기준 이미지 경로. 사용자에게 받은 뷰는 `supplied`, 파생 생성본은 `generated` |
-| `crop` | 원본의 [left, top, right, bottom], 오른쪽·아래는 제외. 생략하면 전체 이미지 |
-| `ground`, `levels` | 잘라낸 영역의 왼쪽 위를 원점으로 찍은 지면 회전축 [x, y]와 신체 기준선 y. `crown`(장신구를 제외한 정수리)은 필수. `chin`, `shoulder`, `hip`은 보이는 항목만 기록 |
-| `source_scale` | 원본 1px에 해당하는 공통 원화 좌표의 길이. 기본 1. 다른 해상도로 받은 원화는 한 출처에 같은 보정값을 쓴다. 예제의 네 방향 생성 시트는 정면 파일보다 약 1.7배 작게 그려졌다. |
-| `alpha_floor`, `notes` | 기본 1로 모든 비영 알파를 보존한다. 생성 원화의 희미한 배경 잡음을 제거하려면 1~255 사이의 최소 알파를 지정한다. notes에는 추정한 디자인이나 등록 근거를 기록한다. |
+| `direction` | Fixed output order: `front`, `front_right`, `right`, `back_right`, `back`. Right is screen-relative. |
+| `image`, `origin` | Image path relative to the recipe. Use `supplied` for a user-provided view and `generated` for a generated derivative. |
+| `crop` | Source [left, top, right, bottom], excluding right and bottom. Defaults to the whole image. |
+| `ground`, `levels` | Ground rotation anchor [x, y] and anatomical level y coordinates, measured from the crop’s top left. `crown` (top of the head excluding accessories) is required. Record `chin`, `shoulder`, and `hip` where visible. |
+| `source_scale` | Length in shared artwork units per source pixel. Default 1. Use a consistent correction per source for artwork supplied at different resolutions. The example’s generated four-view sheet was drawn about 1.7 times smaller than the front file. |
+| `alpha_floor`, `notes` | The default floor of 1 preserves all nonzero alpha. Specify a minimum from 1 to 255 to remove faint background noise in generated art. Record inferred design details or registration rationale in notes. |
 
-투명 이미지는 원래 알파를 사용한다. 불투명 이미지에서는 테두리와 이어진 흰 배경(RGB 각 채널 > 240)을 제거한다. 흰 의상이나 복잡한 배경은 투명 원화로 준비하고 경계를 확인한다.
+Transparent images retain their alpha. For opaque images, the tool removes edge-connected white background (each RGB channel > 240). Prepare transparent artwork for white clothing or complex backgrounds and inspect its edges.
 
-`inspect`는 원본의 크기, crop 내 알파 영역, 공통 원화 단위로 환산한 지면~신체 기준선 높이, 기준 방향과의 차이(`delta_px`)를 `review.json`에 기록한다. `bottom_from_ground`는 알파 외곽 하단에서 지면 y를 뺀 값이므로 바닥 아래 장식이 있는 캐릭터는 그림과 함께 판단한다. crop 경계에 닿은 면은 `touches_crop`, 비교할 기준선이 없는 항목은 `unmeasured`에 표시한다. 측정값은 사람이 지정한 기준점에 의존한다. 오버레이와 의상·자세를 함께 확인한다.
+`inspect` records source dimensions, alpha bounds within the crop, ground-to-landmark heights in shared artwork units, and differences from the reference view (`delta_px`) in `review.json`. `bottom_from_ground` subtracts ground y from the lower alpha bound, so use the image to interpret decorations below ground. `touches_crop` flags sides touching the crop and `unmeasured` lists missing comparison levels. Measurements depend on manually placed landmarks. Review the overlay alongside the clothing and pose.
 
-`prepare`는 기준 방향에서 결정한 공통 축척을 모든 뷰에 적용한다. 셀을 초과하면 방향과 왼쪽·위·오른쪽·아래 초과량을 px로 보고한다. 비율 편차는 검수자가 판단할 수 있도록 보고서에 남긴다. 두 명령 모두 새 출력 폴더를 받는다.
+`prepare` applies the scale determined from the reference direction to all views. If a view exceeds the cell, it reports overflow in pixels on the left, top, right, and bottom. The report retains proportion deviations for review. Both commands require a new output directory.
 
-| 출력 | 소비 방법 |
+| Output | How to use it |
 |---|---|
-| `review.png`, `review.json` | 나란히 보기와 오버레이, 누락·측정·잘림 검수. 두 명령 모두 생성 |
-| `source.png` | 공통 원화 단위에서 발을 맞춰 정렬한 고해상도 시트. 원본 파일 및 crop은 별도로 추적 |
-| `pixels.png`, 방향별 PNG | 동일한 셀 크기와 피벗의 RGBA 컷아웃 입력. `pixels-3x.png`는 최근접 3배 검수용 |
-| `views.json` | `sheet`, `source_sheet`, 방향별 `file`은 번들 안의 파일. `rect`와 `source_rect`는 각 시트의 [x, y, 폭, 높이]. `pivot`과 `source_pivot`은 해당 셀 안의 좌표. `ground_y`는 최종 셀 접지선, `scale`은 공통 원화 1단위당 출력 px. 방향별 `image`는 번들에서 본 원래 입력 경로 |
+| `review.png`, `review.json` | Side-by-side and overlay views, missing inputs, measurements, and clipping checks. Both commands generate these files. |
+| `source.png` | High-resolution sheet aligned at the feet in shared artwork units. Track original files and crops separately. |
+| `pixels.png`, per-view PNGs | RGBA cutout inputs with matching cell size and pivot. `pixels-3x.png` is a 3× nearest-neighbor review copy. |
+| `views.json` | `sheet`, `source_sheet`, and per-view `file` refer to bundle files. `rect` and `source_rect` give [x, y, width, height] in their respective sheets. `pivot` and `source_pivot` are cell-local. `ground_y` is the final cell’s ground line and `scale` gives output pixels per shared artwork unit. Each view’s `image` points from the bundle to its original input. |
 
-파츠 저작 도구는 방향 식별자로 이미지를 선택하고 해당 셀 피벗을 유지한다. 파츠·UV·삼각형·포즈 키를 저작한 뒤 기존 bake 레시피로 넘긴다.
+Part authoring tools select images by view ID and preserve the cell pivot. After authoring parts, UVs, triangles, and pose keys, pass them to the existing bake recipe format.
 
-### 횡스크롤용 단일 뷰
+### Single view for a side-scroller
 
-`views inspect` 및 `views prepare`에 `--only front_right`를 주면 요청한 방향만 읽고 그 뷰의 정수리와 지면으로 축척을 정한다. 준비된 PNG와 시트의 사각형, 피벗은 같은 버전 1 규격을 사용한다. 기존 5방향 결과에 맞춘 마스크가 있다면 해당 번들을 그대로 사용한다. 새 축척으로 준비하면 픽셀 경계가 달라질 수 있다.
+Pass `--only front_right` to `views inspect` and `views prepare` to read only that view and derive the scale from its crown and ground. The prepared PNG, sheet rectangle, and pivot use the same version 1 format. If masks already match a five-view bundle, reuse that bundle. Preparing at a new scale can shift pixel boundaries.
 
-### 방향별 파츠 분할 버전 1
+### Directional part splitting, version 1
 
-`python -m spritecut parts parts.json NEW_DIRECTORY --views prepared/views.json`은 검토한 마스크를 같은 크기의 투명 파츠로 추출한다. Codex가 원화에서 파츠와 관절 경계를 식별하고 Python은 지정된 픽셀의 소속을 검사한다.
+`python -m spritecut parts parts.json NEW_DIRECTORY --views prepared/views.json` extracts reviewed masks into transparent parts with the same dimensions. Codex identifies part and joint boundaries in the artwork. Python checks ownership of the specified pixels.
 
 ```json
 {
@@ -179,23 +179,23 @@ Blender에서는 위 예시의 `source`를 다음처럼 바꾼다. 본 이름과
 }
 ```
 
-- `parts`는 전체 방향이 공유하는 해부학적 ID 목록이다. `parent`는 같은 목록의 상위 파츠다. `views`에는 준비된 다섯 방향 중 이번에 추출할 방향을 넣는다. 각 방향에는 모든 ID의 항목이 있어야 한다.
-- `--views`를 지정하면 모든 원화 경로, 셀 크기, 공통 접지 피벗은 등록된 번들에서 읽는다. 직접 등록한 셀이라면 각 방향에 `image`를 지정하고 최상위의 선택 필드 `pivot`에 공통 접지 피벗을 쓸 수 있다. `image`와 `mask`의 상대 경로는 분할 레시피 기준이다.
-- `visibility`는 전체가 보이면 `visible`(기본값), 일부만 보이면 `partial`, 완전히 가려졌으면 `hidden`, 아직 분리하지 않았으면 `unreviewed`다. 처음 두 상태는 이진 흑백 마스크와 회전 중심 `pivot`을 지정한다. `landmarks`에는 방향끼리 해부학적 위치가 대응하는 이름과 셀 좌표를 넣는다. `order`는 작은 수부터 그리는 정수이며 기본값은 파츠 목록의 순서다. 가려졌거나 미검토인 파츠는 상태만 기록한다.
-- 방향마다 `<id>.png`, `remainder.png`, `reconstructed.png`를 생성한다. 모든 레이어는 원본 셀 크기이고 반투명 경계를 보존한다. 마스크끼리 겹치면 오류다. 어느 마스크에도 속하지 않은 원화는 잔여 레이어에 보관한다. 재합성 결과를 원본 RGBA와 픽셀 단위로 대조하고 차이가 있으면 출력을 중단한다.
-- `parts-grid.png`는 방향별 그림 검수용이다. `index.json`의 `views`에는 경로·피벗·기준점·픽셀 수·재합성 차이가 있고 `rotation_pairs`에는 인접 방향 사이 공통 기준점과 상태가 있다. `ready`는 두 뷰에서 같은 파츠가 보이고 공통 기준점 두 곳이 두 그림 모두에서 구별됨을 뜻한다. 실제 중간 각도와 가림 경계는 별도 회전 시안에서 검수한다.
+- `parts` lists the anatomical IDs shared across views. Each `parent` refers to a part in the same list. In `views`, select the prepared directions to extract. Each selected direction must contain an entry for every ID.
+- With `--views`, artwork paths, cell dimensions, and the shared ground pivot come from the registered bundle. For manually registered cells, set `image` per view and optionally provide the shared ground `pivot` at the top level. Relative `image` and `mask` paths resolve against the split recipe.
+- Set `visibility` to `visible` (default) for a fully visible part, `partial` for a partly visible part, `hidden` for a fully occluded part, or `unreviewed` for one awaiting separation. The first two states require a binary black-and-white mask and a rotation `pivot`. In `landmarks`, give corresponding anatomical locations the same names across views and record their cell coordinates. Integer `order` values draw from lowest to highest and default to the part list order. For hidden or unreviewed parts, record only the state.
+- Each direction produces `<id>.png`, `remainder.png`, and `reconstructed.png`. All layers use the original cell size and preserve semitransparent edges. Overlapping masks are an error. Unassigned artwork stays in the remainder. The tool compares the reconstruction to the original RGBA pixel by pixel and stops on a difference.
+- Use `parts-grid.png` for visual review by direction. In `index.json`, `views` records paths, pivots, landmarks, pixel counts, and reconstruction differences. `rotation_pairs` records common landmarks and status for adjacent views. `ready` means the part is visible in both and two shared landmarks are distinct in each image. Review actual intermediate angles and occlusion edges in a separate rotation study.
 
-### 파츠 회전 시 가려진 면 검수
+### Review surfaces exposed by part rotation
 
-`python -m spritecut parts-exposure INDEX DIRECTION PART NEW_DIRECTORY --angle 24`는 등록된 셀에서 한 레이어를 피벗 중심으로 회전시킨다. 양수는 화면에서 시계 방향이다. 포즈 시험에는 최근접 샘플링을 쓰며 셀 밖은 잘린다. 다른 레이어와 자식 파츠는 정지 자세를 유지한다. 분할 인덱스의 `order`에 따라 가림을 합성한다.
+`python -m spritecut parts-exposure INDEX DIRECTION PART NEW_DIRECTORY --angle 24` rotates one layer around its pivot in the registered cell. Positive angles rotate clockwise on screen. The test pose uses nearest-neighbor sampling and clips to the cell. Other layers and child parts remain at rest. Occlusion follows the split index’s `order`.
 
-`exposure-review.png`에서 정지 자세, 회전 자세, 노출 후보를 겹쳐 본다. `candidate-mask.png`는 원래 해당 파츠가 차지했던 자리 중 회전 후 불투명도가 줄고 앞 레이어에 완전히 가려지지 않은 픽셀을 원래 셀 크기에 표시한다. 후보에는 원래 배경이 보여야 할 자리도 포함된다.
+In `exposure-review.png`, compare the rest pose, rotated pose, and exposure candidates. At original cell size, `candidate-mask.png` marks pixels previously occupied by the part whose opacity dropped after rotation and which foreground layers do not fully cover. Candidates include places where the background should show.
 
-`--underpaint PATCH.png`로 원래 셀에 정렬된 보완 원화를 제공하면 후보 영역에 한해 움직인 파츠 뒤에 합성한다. `pose-unpainted.png`와 `pose.png`가 보완 전후다. `unpainted-mask.png`는 후보 중 아래 레이어의 알파가 아직 0인 곳이고, `exposure.json`은 후보·제공된 보완 픽셀·배경 알파 0/부분/불투명 수를 기록한다. Codex가 후보와 원화를 대조해 배경을 남길 곳과 실제로 보완할 곳을 판단한다.
+Pass `--underpaint PATCH.png` to composite repair artwork aligned to the original cell behind the moved part within the candidate region. Compare `pose-unpainted.png` and `pose.png` before and after repair. `unpainted-mask.png` marks candidates where the underlying layer still has zero alpha. `exposure.json` records counts for candidates, supplied repair pixels, and zero, partial, or opaque background alpha. Codex compares candidates with the artwork to decide which areas to paint and which to leave open.
 
-### 가려진 파츠의 보완 원화
+### Repair artwork for occluded parts
 
-`python -m spritecut parts-repair SPLIT/index.json repairs.json NEW_DIRECTORY`는 방향별 보완 원화를 받아 해당 파츠와 함께 움직일 독립 레이어를 만든다. 입력은 원래 셀에 정렬된 8비트 RGBA PNG다. 경로는 보완 레시피 기준이다.
+`python -m spritecut parts-repair SPLIT/index.json repairs.json NEW_DIRECTORY` takes per-view repairs and creates independent layers that move with their owning parts. Supply 8-bit RGBA PNGs aligned to the original cell. Paths resolve against the repair recipe.
 
 ```json
 {
@@ -212,81 +212,81 @@ Blender에서는 위 예시의 `source`를 다음처럼 바꾼다. 본 이름과
 }
 ```
 
-- 첫 항목은 보이는 가슴통에 가렸던 면을 붙인다. 두 번째 항목은 해당 방향에서 원래 `hidden`인 하완을 그려 넣는 예다. 그 방향의 추정 피벗·그림 순서와 선택적 기준점을 함께 제공한다. 원화에서 관측되지 않은 파츠는 `source_visibility: hidden`, `reconstruction: inferred`로 남는다. `unreviewed` 상태인 파츠는 먼저 분할을 검토한다.
-- 생략한 항목은 그대로 내보낸다. 이미 보완한 번들을 입력으로 사용하면 기존 보완 그림을 유지하고, 새 PNG를 지정한 항목은 그 그림으로 교체한다. 보완 원화는 자기 원본 알파가 0이고, 더 앞에 그리는 **다른 원본 파츠**의 알파가 0보다 큰 곳에만 담는다. 정지 셀 바깥 배경이나 뒤쪽 레이어 위에 추가한 픽셀은 좌표를 보고하고 전체 작업을 중단한다. 순서가 같으면 분할 인덱스의 파츠 선언 순서를 따른다.
-- 출력 `index.json`의 각 파츠에서 `file`은 원래 그림과 보완 그림이 합쳐진 독립 파츠다. `observed_file`은 원본만, `underpaint_file`은 보완한 경우에만 새로 그린 픽셀을 제공한다. `source_pixels`, `repair_pixels`, `pixels`와 `bounds`는 각각 원본·보완·합계와 완성 그림 경계다. `parts-before-after.png`에서 관측·보완·완성 그림을 같은 좌표로 비교한다.
-- 앞 파츠의 반투명 가장자리를 보존하기 위해 `compositor: observed_holdout_v1`을 쓴다. 현재 포즈에서 더 앞쪽 **관측 채널**의 알파가 0보다 크면 그 위치의 뒤쪽 **보완 채널만** 가린다. 그다음 원래 순서대로 RGBA를 합성한다. 독립 완성 PNG들을 단순 알파 합성하면 반투명 픽셀이 달라질 수 있다. 각 방향 `repair_report`에서 단순 합성의 원화 차이(`ordinary_blend_difference_pixels`)와 실제 합성의 원화 차이(`holdout_difference_pixels`, 반드시 0)를 기록한다.
-- 관측 머리는 포니테일 앞에 있지만 포니테일 뿌리 밑으로 이어 그린 두피는 그 뒤에 올 수 있다. 이 경우 `"head": {"image": "scalp.png", "paint_order": -1}`처럼 보완 그림에만 별도 깊이를 지정한다. `paint_order`는 소유 파츠의 `order` 이하인 정수다. 작으면 지정 깊이에서 모든 관측 레이어보다 먼저, 같거나 생략하면 소유 파츠의 관측 채널 바로 전에 그린다. 이 깊이에서 보았을 때 다른 관측 그림이 보완 픽셀 전체를 덮어야 한다. 각 보완 파츠에 실제 `paint_order`를 기록한다.
-- 파츠를 움직일 때는 같은 피벗·변환을 관측 PNG와 보완 PNG 각각에 적용한다. `spritecut.prepare.repairs.compose_repaired(remainder, layers)`의 `layers`에 현재 셀 좌표의 `(order, observed_rgba, underpaint_rgba_or_None, paint_order)`를 전달한다. 기본 깊이에서는 마지막 값을 생략할 수 있다. 포즈마다 가림이 다시 계산되어 팔이 자리를 비우면 아래에 그린 면이 드러난다. `parts-exposure`에 이 출력 인덱스를 주면 실제 가림과 보완 깊이를 따라 두 채널을 함께 회전한다. `candidate-mask.png`는 이동 파츠가 화면에 기여하던 불투명도가 줄어든 위치를 표시한다. 원래 완전히 가려졌던 추정 픽셀은 그 자체로 노출 후보를 만들지 않는다.
+- The first entry extends a visible chest into an occluded area. The second draws a forearm originally marked `hidden` in that view. Supply the inferred pivot, draw order, and optional landmarks for that direction. Parts absent from the observed artwork retain `source_visibility: hidden` and `reconstruction: inferred`. Review the split before repairing an `unreviewed` part.
+- Omitted entries pass through. Using a previously repaired bundle retains its repairs except where a new PNG replaces one. Add repair pixels only where the owner’s original alpha is zero and **another original part** drawn in front has positive alpha. Pixels added in the exterior background or over a rear layer cause the tool to report their coordinates and stop the operation. Ties in draw order follow the split index’s part declaration order.
+- For each part in the output `index.json`, `file` combines observed and repaired artwork into one independent part. `observed_file` contains only source pixels. When present, `underpaint_file` contains only new pixels. `source_pixels`, `repair_pixels`, `pixels`, and `bounds` report source, repair, and total pixel counts and the completed bounds. Compare observed, repaired, and combined artwork in the same coordinates in `parts-before-after.png`.
+- To preserve semitransparent foreground edges, the tool uses `compositor: observed_holdout_v1`. Wherever a foreground **observed channel** has positive alpha in the current pose, it masks only the rear **repair channel** at that location. RGBA compositing then proceeds in original order. Ordinary alpha blending of the completed part PNGs can change semitransparent pixels. Each direction’s `repair_report` records differences from the source under ordinary blending (`ordinary_blend_difference_pixels`) and actual compositing (`holdout_difference_pixels`, which must be zero).
+- The observed head can be in front of a ponytail while scalp painted under the ponytail root belongs behind it. Set the repair depth separately, for example `"head": {"image": "scalp.png", "paint_order": -1}`. Integer `paint_order` must be at most the owner’s `order`. A smaller value draws the repair before all observed layers at that depth. An equal or omitted value draws it immediately before the owner’s observed channel. Other observed art must cover all repair pixels at that depth. Each repaired part records its effective `paint_order`.
+- Apply the same pivot and transform to the observed and repair PNGs. Pass current-cell `(order, observed_rgba, underpaint_rgba_or_None, paint_order)` tuples as `layers` to `spritecut.prepare.repairs.compose_repaired(remainder, layers)`. At default depth you can omit the final value. Occlusion is recalculated for every pose, revealing the painted surface when the arm moves away. Given this output index, `parts-exposure` rotates both channels together with their actual occlusion and repair depth. `candidate-mask.png` marks where the moving part’s contribution to visible opacity decreased. Previously fully hidden inferred pixels do not by themselves create exposure candidates.
 
-### 강체 파츠 리그 버전 1
+### Rigid part rig, version 1
 
-`spritecut rig VIEWS_JSON RIG_JSON NEW_DIRECTORY`는 방향별 픽셀 셀과 저작한 마스크로 `parts.png`와 기존 bake 입력 `recipe.json`을 만든다. 아래는 팔을 움직이는 리그의 입력 구조다.
+`spritecut rig VIEWS_JSON RIG_JSON NEW_DIRECTORY` creates `parts.png` and the existing bake input `recipe.json` from directional pixel cells and authored masks. The table describes the inputs for a rig that moves an arm.
 
-| 리그 입력 | 의미 |
+| Rig input | Meaning |
 |---|---|
-| `version`, `direction` | 버전 1. 작업 방향 기본값은 `front_right`. 번들의 방향 식별자로 PNG를 선택한다. |
-| `parts[]` | 각 파츠의 고유 이름 `name`, 리그 파일 기준 `mask` 경로, 픽셀 셀 안에서 회전 중심이 되는 [x,y] `pivot`. 마스크는 셀과 같은 크기의 이진 흑백 PNG다. 흰 픽셀이 원화의 RGBA를 가져간다. |
-| `underpaint` | 분리된 파츠 뒤에 드러나는 몸통을 그린 선택적 RGBA PNG. 원래 셀 좌표를 사용한다. 가동 파츠 마스크 바깥은 투명하게 둔다. |
-| `clips` | 기존 bake의 클립 이름·loop·columns·cycle_advance_px, 프레임별 ms·contacts를 사용한다. `frames[].angles`에 파츠 이름과 회전 각도(도)를 쓴다. 화면에서 시계방향이 양수이며 생략한 각도는 매 프레임 0이다. |
+| `version`, `direction` | Version 1. Working direction defaults to `front_right`. The direction ID selects a PNG from the bundle. |
+| `parts[]` | Each part has a unique `name`, a `mask` path relative to the rig file, and a rotation `pivot` [x,y] in the pixel cell. Masks are binary black-and-white PNGs matching the cell size. White pixels take the source RGBA. |
+| `underpaint` | Optional RGBA PNG of the torso revealed behind separated parts, in original cell coordinates. Leave areas outside the moving part masks transparent. |
+| `clips` | Use the bake format’s clip names, loop, columns, cycle_advance_px, and per-frame ms and contacts. `frames[].angles` maps part names to rotation in degrees. Positive is clockwise on screen. Omitted angles are zero for that frame. |
 
-서로 겹치지 않는 마스크로 가동 파츠를 분리한다. 남은 원화와 보완 그림이 몸체를 이룬다. `parts[].behind_body: true`인 먼쪽 팔·다리를 먼저 그리고, 몸체와 나머지 파츠를 겹친다. 같은 그룹에서는 parts 순서를 따른다. 선택 필드 `parts[].parent`는 부모 파츠 이름이다. 피벗은 모두 정지 셀 좌표로 찍고 자식 회전에 부모 변환을 적용한다. 부모 생략 시 자기 피벗에서 회전한다. 선택적 프레임 `offset`은 전체 포즈에 적용하는 [x,y] 이동량이다. 캐릭터 전체의 발 피벗은 views 번들에서 가져온다.
+Use disjoint masks to separate moving parts. The remaining art and underpaint form the body. Far arms or legs with `parts[].behind_body: true` draw first, followed by the body and other parts. Within a group, drawing follows parts order. Optional `parts[].parent` names the parent. Mark all pivots in rest-cell coordinates. Child rotations inherit the parent transform. A parentless part rotates about its own pivot. An optional frame `offset` translates the whole pose by [x,y]. The views bundle supplies the character’s ground pivot.
 
-리그의 선택 항목 `skins[]`는 같은 깊이에 연속으로 그리는 파츠를 한 장의 텍스처와 한 메시로 합친다. `parts`에는 부모 → 자식 순서로 파츠 이름을 적는다. 첫 파츠의 부모가 없으면 몸체에서 시작한다. `spacing`은 격자 간격(px, 기본 2)이다.
+Optional `skins[]` combines parts drawn consecutively at the same depth into one texture and mesh. List part names in `parts` from parent to child. If the first part has no parent, the chain starts at the body. `spacing` is grid spacing in pixels (default 2).
 
-`bands_y`에는 파츠마다 정지 셀의 `[위쪽 y, 아래쪽 y]`를 적는다. `direction_y`의 기본값 `"down"`은 위에서 아래로, `"up"`은 아래에서 위로 갈수록 부모에서 자식으로 가중치를 옮긴다. 예를 들어 골반의 자식인 가슴에 `{"parts": ["chest"], "bands_y": [[25, 32]], "direction_y": "up"}`을 주면 y=32부터 아래쪽은 골반, y=25부터 위쪽은 가슴을 따라간다. 여러 구간은 서로 겹칠 수 있고, 각 구간의 양 끝은 사슬을 따라 지정한 방향으로 진행해야 한다. 원화·피벗·구간은 모두 원래 셀의 왼쪽 위 원점을 쓴다. 가장 깊게 굽힌 자세에서 옷감이 접히거나 당기는지 확인한다.
+For each part, set `bands_y` to `[top y, bottom y]` in the rest cell. With the default `direction_y` of `"down"`, weights shift from parent to child going downward. With `"up"`, they shift going upward. For example, for a chest parented to the pelvis, `{"parts": ["chest"], "bands_y": [[25, 32]], "direction_y": "up"}` follows the pelvis from y=32 downward and the chest from y=25 upward. Bands can overlap. Their endpoints must progress along the chain in the specified direction. Artwork, pivots, and bands use the original cell’s top-left origin. Inspect the deepest bend for cloth folding or stretching.
 
-걷기 클립에는 직접 작성한 frames 대신 `gait` 설정를 사용할 수 있다. `frames`는 짝수 샘플 수, `ms`는 프레임 시간이다. 두 다리는 반 주기 간격으로 착지한다. 다리마다 thigh → shin → boot 부모 사슬, 정지 셀의 밑창 접점 `sole`과 지지 구간 중간의 x좌표 `stance_x`를 지정한다. 공통 `drop`은 골반을 내리는 거리, `bob`은 골반 높이의 진폭, `lift`는 발을 드는 높이(px)다. `swing_deg`에는 팔처럼 반동을 줄 파츠별 각도 진폭을 넣는다.
+Walking clips can use `gait` settings in place of hand-authored frames. Here `frames` is an even sample count and `ms` is the frame duration. The legs land half a cycle apart. Specify a thigh → shin → boot parent chain per leg, sole contact `sole` in the rest cell, and `stance_x` at midstance. Shared `drop` lowers the pelvis, `bob` sets vertical pelvis amplitude, and `lift` sets foot lift in pixels. `swing_deg` maps counter-swinging parts such as arms to angular amplitudes.
 
-`stance_fraction`은 한 발이 바닥을 짚는 주기의 비율(기본 0.5, 0.5 이상 1 미만)이다. `toe_off_deg`는 지지 말기 뒤꿈치를 올릴 때의 최대 부츠 회전(기본 0°, 90° 미만)이다. 사용할 때는 sole을 실제 앞꿈치 아래에 찍는다. 이 점을 축으로 회전시킨 뒤 발목 목표를 역산한다. `max_extension`을 지정하면 양 다리 중 하나가 지정한 길이 비율(0 초과 1 이하)을 초과하려는 프레임에서 골반을 그만큼 내려 발을 닿게 한다. 생략하면 저작한 골반 궤적을 그대로 쓴다.
+`stance_fraction` is the fraction of a cycle a foot stays planted (default 0.5, range [0.5, 1)). `toe_off_deg` sets maximum boot rotation at heel lift late in stance (default 0°, below 90°). When using it, mark sole under the actual ball of the foot. The rig rotates about this point and solves backward for the ankle target. If `max_extension` is supplied, the pelvis lowers on frames where either leg would exceed the given length ratio (greater than 0 and at most 1), so the foot can reach. Otherwise the authored pelvis path is used.
 
-`gait-review.json`은 포즈 변환을 적용한 접지점에 주기당 전진량을 더해, 루프 경계를 포함한 연속 지지 구간의 최대 월드 좌표 편차를 px로 기록한다. 이 수치는 저작한 밑창 한 점의 기하학적 편차다. 최종 래스터의 한 픽셀 단위 움직임은 실제 시트와 바닥 미리보기에서 확인한다.
+`gait-review.json` adds travel per cycle to the pose-transformed contact positions and records maximum world-coordinate deviation in pixels during continuous stance, including across the loop boundary. This measures the geometry of one authored sole point. Inspect the sheet and ground preview for single-pixel motion in the final raster.
 
-### 동작 채널과 궤적 비교
+### Motion channels and track comparisons
 
-모션의 `pelvis_path_px`에 한 주기의 골반 위치를 기준 자세로부터의 `[x,y]` 픽셀 오프셋으로 지정할 수 있다. 두 점 이상을 같은 시간 간격으로 배치한다. 마지막 점부터 첫 점까지도 선형 보간되므로 첫 점을 맨 끝에 반복할 필요가 없다. 이 경로를 사용하면 기본 골반 좌우 이동과 상하 진동을 대체하며, 다리 길이에 따른 높이 보정과 밑창 접지 계산은 그대로 적용된다.
+In the motion’s `pelvis_path_px`, specify pelvis positions over one cycle as `[x,y]` pixel offsets from rest. Supply at least two points evenly spaced in time. The last point interpolates linearly back to the first without a duplicate endpoint. This path replaces default horizontal pelvis travel and vertical bob. Leg-length height correction and sole contact still apply.
 
-상체가 골반의 움직임을 일부만 따라가게 하려면 `upper_body_path_px`에 같은 형식의 상체 경로를 지정한다. 이 경로는 기본 몸통과 다리에 속하지 않은 파츠의 평행이동을 정한다. 각 보행 다리는 허벅지부터 모든 자식 파츠까지 원래 골반 위치를 따라간다. 상체 경로를 생략하면 몸통도 골반을 그대로 따라간다.
+To let the upper body follow only part of the pelvis motion, specify `upper_body_path_px` in the same format. It controls translation of the base torso and non-leg parts. Each gait leg follows the original pelvis position from thigh through all descendants. Without an upper-body path, the torso follows the pelvis fully.
 
-한 발이 조금 더 늦게 떨어지는 걸음은 리그의 `gait.legs[].stance_fraction`으로 그 발의 지지 비율을 지정한다. 범위는 0.5 이상 1 미만이고 생략하면 공통 `gait.stance_fraction`을 따른다. 각 발의 `stance_x`는 해당 지지 구간의 중점이다. 지지 시간을 늘리면서 착지 위치까지 유지하려면 `stance_x`에서 `cycle_advance_px × 지지 비율 증가량 / 2`를 뺀다.
+For a foot that releases later, specify its stance fraction with `gait.legs[].stance_fraction` in the rig. The range is [0.5, 1) and the default is the shared `gait.stance_fraction`. Each foot’s `stance_x` marks its midstance. To lengthen stance while preserving touchdown position, subtract `cycle_advance_px × increase in stance fraction / 2` from `stance_x`.
 
-모션의 `prestrike_reach_px`는 착지 직전에 발을 앞으로 더 내미는 수평 거리다(기본 0, 음수 불가). 발이 떠 있는 구간의 45%부터 시작해 87%에서 최대가 되고 뒤축이 닿을 때 0으로 돌아온다. 리그의 `gait.legs[].swing_toe_down_deg`로 한쪽 발의 회수 각도를 개별 지정할 수 있다. 생략한 다리는 모션의 공통 각도를 따른다.
+The motion’s `prestrike_reach_px` adds horizontal foot reach just before touchdown (default 0, nonnegative). It starts at 45% of swing, peaks at 87%, and returns to zero at heel strike. Set `gait.legs[].swing_toe_down_deg` in the rig to override one foot’s recovery angle. Omitted legs use the shared motion value.
 
-한쪽 발의 공중 궤적을 다듬을 때는 해당 다리의 `gait.legs[].swing_offset_keys`에 `[공중 구간의 진행률, dx, dy]`를 지정한다. 진행률은 0보다 크고 1보다 작은 값을 오름차순으로 쓴다. 오프셋은 화면 좌표의 픽셀 단위로 선형 보간한다. 발을 떼는 시점과 착지 시점의 오프셋은 자동으로 0이 된다.
+To refine one foot’s airborne path, set `gait.legs[].swing_offset_keys` for that leg to `[swing progress, dx, dy]` entries. Specify progress values strictly between 0 and 1 in ascending order. Screen-space pixel offsets interpolate linearly and automatically reach zero at release and touchdown.
 
-리그의 `gait.legs[]`에서 `lift_scale`로 발마다 스윙 높이를 조절한다(기본 1, 0 이상). 모션의 `swing_advance`는 회수 후 발이 앞으로 지나가는 시점을 앞당긴다(0~1, 기본 0). 스윙의 처음 35%와 접지 궤적은 그대로 유지하고, 이후 구간에서 발의 가로 이동을 앞당긴다. 종점과 다음 착지 시각은 유지된다.
+Use `lift_scale` in each rig `gait.legs[]` entry to adjust swing height per foot (default 1, nonnegative). The motion’s `swing_advance` advances the foot’s forward passage after recovery (0–1, default 0). The first 35% of swing and the contact path stay fixed. Horizontal travel advances later in swing while preserving the endpoint and next touchdown time.
 
-한쪽 다리만 조정하려면 해당 `gait.legs[]` 항목에 `swing_advance`와 `max_extension`을 개별 지정할 수 있다. 생략한 값은 각각 모션의 `swing_advance`와 리그의 `gait.max_extension`을 따른다. `max_extension`은 다리 전체 길이에 대한 골반–발목 거리의 상한이다. 양쪽 발이 함께 쓰는 골반은 두 다리의 상한을 모두 만족하도록 높이가 조정된다.
+To tune one leg, override `swing_advance` and `max_extension` in its `gait.legs[]` entry. Omitted values inherit the motion’s `swing_advance` and the rig’s `gait.max_extension`, respectively. `max_extension` limits hip-to-ankle distance as a fraction of total leg length. The shared pelvis adjusts height to satisfy both legs’ limits.
 
-걷기 모션의 `swing_toe_down_deg`는 발이 지면을 떠난 뒤 앞코를 아래로 향하게 하는 추가 각도다(기본 0°, 0 이상 90 미만). 스윙 구간의 35%에서 최대가 되고 70%에서 0으로 돌아온다. 앞꿈치 관절이 있으면 같은 구간에 밑창을 펴서 발 전체가 따라오게 한다. `pelvis_bob_delay`는 골반의 상하 움직임을 늦추는 양으로, 양발 한 주기의 비율을 쓴다(기본 0, 0 이상 0.5 미만). 예를 들어 24프레임에서 `2/24`에 해당하는 값을 주면 골반 곡선이 두 프레임 늦어진다. 다리가 뻗을 수 있는 길이에 따른 골반 높이 보정은 그 뒤에 적용한다.
+The walking motion’s `swing_toe_down_deg` adds downward toe rotation after release (default 0°, range [0, 90)). It peaks at 35% of swing and returns to zero at 70%. If there is a forefoot joint, the sole extends during the same interval so the whole foot follows. `pelvis_bob_delay` delays vertical pelvis movement in fractions of a full two-foot cycle (default 0, range [0, 0.5)). For example, a value corresponding to `2/24` delays the pelvis curve by two frames in a 24-frame cycle. Leg-reach height correction runs afterward.
 
-양쪽 다리 비율은 정지 셀의 골반→무릎과 무릎→발목 거리를 각각 비교한다. 보행 모션의 선택 항목 `level_hips: true`는 양쪽 허벅지 피벗의 정지 y 평균에 두 고관절을 정렬한 뒤 IK를 푼다. 이 이동은 허벅지 이하의 포즈와 접지 검사에도 반영되며 뼈 길이를 보존한다. 기본값은 false다. 수동 프레임에서도 선택적인 `root_y_offsets`에 부모가 없는 파츠 이름과 세로 이동량(px)을 지정할 수 있다. 다리별 지지 자세는 반 주기 차이의 프레임에서 비교한다.
+Compare hip-to-knee and knee-to-ankle distances separately on both sides of the rest cell. Optional `level_hips: true` aligns both hips to the mean rest y of the thigh pivots before solving IK. This shift affects the thigh and descendants and the contact check while preserving bone lengths. The default is false. In manual frames, optional `root_y_offsets` maps parentless part names to vertical pixel offsets. Compare the legs’ support poses half a cycle apart.
 
-부츠가 끝 파츠인 `skins[]`에 `"forefoot": {"name":"near_toe", "pivot":[30.5,59.5], "blend_px":2}`를 추가하면 발볼을 중심으로 뒤축과 앞꿈치를 독립적으로 회전시킨다. 이름은 리그 전체에서 고유하며 피벗은 동일한 정지 셀 기준이다. 발볼을 가로질러 오른쪽으로 갈수록 앞꿈치의 가중치가 커지고, 밑창의 관절은 부츠 가중치가 1인 영역에 둔다. 걷기에서는 `outline_roll`을 켜야 한다. `forefoot_follow`(0~1, 기본 1)는 뒤축을 들 때 앞꿈치가 부츠 회전을 상쇄하는 비율이며 1이면 앞꿈치 끝이 지면과 평행하게 남는다. 굽힌 밑창을 기준으로 발목 목표와 지지점을 다시 계산한다. `pelvis_sway_px`(기본 0)는 화면 x방향 골반 이동의 진폭으로, 첫 번째 다리의 지지 구간 중간에 양의 최대 변위를 갖는다. 골반이 이동해도 발목 목표는 지면 좌표를 따른다.
+For a `skins[]` chain ending in a boot, add `"forefoot": {"name":"near_toe", "pivot":[30.5,59.5], "blend_px":2}` to rotate heel and forefoot independently about the ball of the foot. Use a rig-wide unique name and a pivot in the same rest cell. Forefoot weight increases to the right across the ball. Place the sole joint where boot weight is 1. Enable `outline_roll` for walking. `forefoot_follow` (0–1, default 1) controls how much the forefoot counteracts boot rotation at heel lift. At 1, the end of the forefoot stays parallel to the ground. The deformed sole determines the revised ankle target and support point. `pelvis_sway_px` (default 0) sets horizontal pelvis amplitude, with peak positive displacement at the first leg’s midstance. Ankle targets follow ground coordinates as the pelvis moves.
 
-걷기의 `outline_roll`에 `painted_sole_alpha`(1~255)를 함께 지정하면 파츠 방향을 보간한 **최종 부츠 그림**의 각 열에서 기준 불투명도를 만족하는 최하단 픽셀로 접지 윤곽을 계산한다. `heel_strike_deg`로 앞코를 들고 뒤축부터 닿는지 실제 베이크에서도 확인한다. `stance_offset_by_boot_px`는 부츠 이름별 수평 보정(px)을 공통 `stance_offset_px`에 더한다. `lift_power`(기본 2, 최소 1)는 공중 구간의 사인 높이 곡선에 쓰는 지수다. 1에 가까울수록 착지 직전까지 발이 지면에서 분리되어 보인다.
+With `outline_roll`, set `painted_sole_alpha` (1–255) to derive the contact outline from the lowest pixel meeting the opacity threshold in each column of the **final, view-interpolated boot artwork**. Use `heel_strike_deg` to lift the toe and check the actual bake for heel-first contact. `stance_offset_by_boot_px` adds per-boot horizontal pixel corrections to the shared `stance_offset_px`. `lift_power` (default 2, minimum 1) is the exponent of the sine height curve in swing. Values closer to 1 keep the foot visibly clear of the ground until shortly before landing.
 
-같은 동작에서 특정 파츠의 방향만 시험할 때는 동작 JSON 최상위의 `part_turns`에 파츠 이름과 설정을 지정한다. 예를 들어 부츠 설정 `{"reference":"front","reference_rect":[32,54,46,60],"reference_pivot":[36.5,54.5],"blend_rows":[54.5,57.5],"toward":0.5}`는 정면과 대각선 부츠의 발목 피벗을 맞추고, 각 행의 윤곽과 내부 픽셀을 중간 위치로 옮긴다. 좌표는 등록된 셀의 px이며 사각형은 오른쪽·아래 경계를 제외한다. 첫 blend 행 높이까지 대각선 그림을 유지하고 마지막 높이부터 지정한 비율을 전부 적용한다. `toward`는 0~1의 뷰 보간량이다. 정면 참조에는 같은 캐릭터의 같은 쪽 파츠만 포함하고 두 뷰가 든 views.json을 사용한다. 이 방식은 높이별 단면이 대응하는 한 덩어리 파츠에 적합하다. 스키닝에는 보간한 그림을 사용하며 보행 IK는 기존 밑창으로 계산하므로 접지 교정 전후를 따로 확인할 수 있다.
+To test only one part’s orientation in a motion, set its name and settings in top-level `part_turns`. For example, `{"reference":"front","reference_rect":[32,54,46,60],"reference_pivot":[36.5,54.5],"blend_rows":[54.5,57.5],"toward":0.5}` aligns the ankle pivots of the front and diagonal boots and moves row outlines and interior pixels to intermediate positions. Coordinates are registered-cell pixels and rectangles exclude the right and bottom boundaries. The first blend row retains diagonal art and the last applies the full specified blend. `toward` is the 0–1 view blend. Include only the same character’s same-side part in the front reference and use a views.json containing both views. This method suits a contiguous part with corresponding cross sections by height. Skinning uses the interpolated art while gait IK uses the existing sole, allowing contact to be checked before and after correction.
 
-`spritecut rig VIEWS RIG OUT --motion MOTION`은 별도 동작 설정 파일을 적용한다. 키프레임 샘플링, 수식 평가, 두 마디 IK의 굽힘 방향 계산을 지원한다. 이식한 코드의 출처는 모듈 머리말에 기록하며 [MIT 고지](../spritecut/SPRITEKILN-LICENSE.txt)를 패키지에 동봉한다.
+`spritecut rig VIEWS RIG OUT --motion MOTION` applies a separate motion settings file. It supports keyframe sampling, expression evaluation, and bend direction for two-segment IK. Module headers identify the ported code’s source and the package includes its [MIT notice](../spritecut/SPRITEKILN-LICENSE.txt).
 
-- `clips.<이름>.angles.channels`는 파츠 이름을 회전 각도(도) 식에 연결한다. `p`는 한 주기 0~2π, `f`는 0부터 시작하는 프레임, `dir`은 뷰 이름이다. `yaw`는 선택한 저작 각도(도, 기본 0)다. 식에 지정한 파츠의 회전이 기존 swing을 대체한다. 다리 체인은 IK가 담당한다.
-- `angles.keys`에는 `set`, `ms`, 선택적 `carry`, `tween`, `tween_ms`, `ease`, `event`를 지정할 수 있다. 주기식에는 `angles.events`로 프레임별 이벤트를 지정한다. 이벤트가 있는 프레임은 레시피 및 베이크된 clips.json에 `events` 배열을 갖는다. 걷기에서 샘플 수와 각 샘플 시간은 gait와 일치해야 한다.
-- `knee_pole`은 화면 좌표의 굽힘 방향 벡터다. 오른쪽을 향한 무릎은 `[1,0]`이다. `stance_offset_px`는 지지 위치의 가로 이동량, `lift_px`는 발 들기 높이, `toe_off_deg`는 발끝 밀기 각도다. `outline_roll: true`는 각 부츠의 투명도를 읽어 밑창 하단 윤곽을 추출하고 회전 중 지지점을 옮긴다. `heel_strike_deg`는 착지 시 앞꿈치를 들어 올리는 각도다. 이 모드의 접지 편차는 연속 두 프레임에서 지지를 받는 동일한 밑창 재질점의 수평 미끄러짐과 지면 높이 변화를 지지 구간 동안 누적한다.
-- `tracks.<이름>`에는 파츠 이름 `part`와 정지 셀 좌표 `point`를 지정한다. 궤적은 해당 뼈의 부모 변환까지 적용한 좌표다. 관절 피벗이나 손끝·앞코처럼 단단한 위치에 표시한다.
+- `clips.<name>.angles.channels` maps part names to rotation expressions in degrees. `p` runs from 0 to 2π over one cycle, `f` is the zero-based frame, and `dir` is the view name. `yaw` is the selected authoring angle in degrees (default 0). Specified rotations replace the existing swing for those parts. IK controls the leg chain.
+- `angles.keys` accepts `set`, `ms`, and optional `carry`, `tween`, `tween_ms`, `ease`, and `event`. For periodic expressions, set per-frame events with `angles.events`. Frames with events carry an `events` array in the recipe and baked clips.json. For walking, sample count and durations must match the gait.
+- `knee_pole` is a bend direction vector in screen coordinates. Use `[1,0]` for a right-pointing knee. `stance_offset_px` shifts stance horizontally, `lift_px` sets foot lift, and `toe_off_deg` sets push-off angle. `outline_roll: true` extracts the bottom sole outline from boot alpha and shifts the support point as the boot rotates. `heel_strike_deg` sets toe lift at touchdown. In this mode, contact deviation accumulates horizontal slip and changes in ground height across stance for the same sole material point supported on consecutive frames.
+- For each `tracks.<name>`, specify the owning `part` and a rest-cell `point`. Tracks include the bone’s parent transforms. Mark rigid locations such as joint pivots, fingertips, or toes.
 
-`spritecut arcs VIEWS RIG MOTION OUT`은 같은 셀·피벗에서 원래 걷기와 새 걷기를 각각 컴파일하고 베이크한다. `before/`와 `after/`에 레시피, 프레임별 궤적, 세 시트가 생긴다. `arcs.png`는 셀 좌표에서 한 주기의 전후 궤적을 겹치고, `walk.gif`는 보폭에 따라 이동하는 지면에서 두 동작을 함께 재생한다. `metrics.json`에 가로 이동 범위와 가장 뒤쪽 x좌표를 px로 기록한다.
+`spritecut arcs VIEWS RIG MOTION OUT` compiles and bakes the original and new walks using the same cell and pivot. `before/` and `after/` contain recipes, per-frame tracks, and all three sheets. `arcs.png` overlays both cycles’ trajectories in cell coordinates. `walk.gif` plays them together on ground moving with the stride. `metrics.json` records horizontal travel range and rearmost x coordinate in pixels.
 
-### 보완 파츠로 제자리 팔 스윙 만들기
+### Create an in-place arm swing with repaired parts
 
 ```powershell
 python -m spritecut animate character.json motion.json compiled
 python -m spritecut bake compiled/recipe.json sheets
 ```
 
-첫 명령은 준비된 `front_right`의 관측·보완 레이어와 관절 사슬로 베이크 레시피, 정지 재질 아틀라스, `tracks.json`을 새 폴더에 쓴다. 두 번째 명령은 독립적으로 재실행할 수 있으며 기존 시트와 동일한 `clips.json` 계약을 쓴다.
+The first command uses the prepared `front_right` observed and repaired layers and joint chain to write a bake recipe, rest material atlas, and `tracks.json` to a new directory. The second command can be rerun independently and uses the same `clips.json` contract as existing sheets.
 
-점프가 등록 셀의 위쪽을 벗어나면 `spritecut animate character.json motion.json compiled --top-padding 24`처럼 출력 셀 위에 정수 픽셀 여백을 더한다. 기본값은 0이다. 64×64 셀과 피벗 [32, 61]에 24px을 주면 세 시트의 셀은 64×88, 공통 피벗은 [32, 85]가 된다. 포즈와 `tracks.json`의 기준 랜드마크는 등록 셀 좌표로 저작하며, 베이크 정점과 프레임별 관절·접지점은 확장한 셀 좌표로 읽는다.
+If a jump extends above the registered cell, add integer top padding, for example with `spritecut animate character.json motion.json compiled --top-padding 24`. The default is 0. Adding 24 px to a 64×64 cell with pivot [32, 61] produces 64×88 cells with common pivot [32, 85] on all three sheets. Author poses and the reference landmarks in `tracks.json` in registered-cell coordinates. Read bake vertices and per-frame joints and contacts in expanded-cell coordinates.
 
 ```json
 {
@@ -297,7 +297,7 @@ python -m spritecut bake compiled/recipe.json sheets
 }
 ```
 
-캐릭터 파일 기준 상대 경로로 검수한 방향·보완 파츠 인덱스를 지정한다. 두 인덱스는 같은 셀 크기·지면 피벗·등록 셀 픽셀을 사용해야 한다. 기본 역할은 `pelvis`와 양쪽 `upper_arm`, `forearm`, `hand`, `shin`, `boot`이며 좌우 접두사는 캐릭터 신체 기준 `right_`·`left_`다. ID가 다르면 `bindings`에 역할을 실제 ID로 연결한다. 하완의 부모는 상완, 손의 부모는 하완이다.
+Specify the reviewed view and repaired-part indices using paths relative to the character file. Both indices must use identical cell dimensions, ground pivot, and registered-cell pixels. Default roles are `pelvis` and paired `upper_arm`, `forearm`, `hand`, `shin`, and `boot`, with anatomical `right_` and `left_` prefixes. Map roles to actual IDs in `bindings` where needed. The forearm is parented to the upper arm and the hand to the forearm.
 
 ```json
 {
@@ -312,17 +312,17 @@ python -m spritecut bake compiled/recipe.json sheets
 }
 ```
 
-- `forward_deg`와 `back_deg`는 0 이상의 최대 회전량이다. 앞대각의 내린 팔은 전방에서 반시계로, 후방에서 시계로 회전한다. `phase`는 한 주기를 1로 본 위상 오프셋이다. 생략하면 오른팔 0, 왼팔 0.5다. 오른팔 전방 최대각을 24°에서 32°로 올리면 후방 반주기와 왼팔의 회전 곡선은 그대로 재현된다. 제자리에서 양쪽 부츠가 전 프레임 접지하고 주기당 전진량은 0이다.
-- 아래팔은 각 팔의 `arm_swing` 설정에 `"elbow": {"back_deg": 15, "forward_deg": 40, "lag_phase": 0.05}`처럼 추가한다. 두 각도는 원화의 팔꿈치 자세에서 앞쪽으로 더 굽히는 양(0~180°)이다. 어깨가 가장 뒤로 갔을 때와 가장 앞으로 왔을 때의 두 값을 코사인 곡선으로 연결하며, 양의 `lag_phase`는 굽힘 곡선을 한 주기의 해당 비율만큼 늦춘다(기본 0). 일정하게 굽히려면 두 값을 같게 준다. 생략한 팔은 원화의 팔꿈치 각도를 유지한다.
-- 앞쪽에서만 팔꿈치를 더 접으려면 해당 팔의 `elbow`에 `"front_extra_deg": 12`를 더한다. 중립에서 전방 최대 자세로 갈수록 부드럽게 추가 굽힘이 커진다. 최대 추가량은 0~180°(기본 0)이며 최종 국소 굽힘은 180° 이내다. 기본 굽힘의 지연 위상과 무관하게 상완이 중립이거나 뒤쪽에 있으면 추가량은 0°다.
-- 뒤로 보낼 때 팔꿈치를 펴려면 같은 `elbow`에 `"back_extend_deg": 20`처럼 풀어 줄 각도를 지정한다(0~180°, 기본 0°). 상완이 중립을 지나 뒤쪽 끝에 다다르면서 부드럽게 펴지고, 최대 신전은 원화의 정지 자세까지다. 좌우 원화의 팔 모양이 다르면 상체 확대에서 어깨–팔꿈치–손목이 이루는 각도를 보고 양쪽 값을 따로 정한다.
-- `tracks.json`에는 지면 피벗, 방향, 각 궤적의 소유 파츠와 기준 좌표, 매 프레임의 위상·관절 회전각·접지·관절 변환 후 좌표가 있다. `right_hand`·`left_hand`는 각 손의 `fingertip`, `hand`, `tip` 중 첫 등록점을 쓴다. 발은 `heel`, `sole`, 부츠 피벗 순서로 선택한다. 팔꿈치·무릎·골반은 각 관절 피벗이다. 캐릭터 파일의 `tracks`로 개별 궤적을 `{"part":"실제 ID","point":[x,y]}`에 연결할 수 있다.
-- 관측색의 기본 노말은 분할 전 등록 셀에서, 보완색의 기본 노말은 보완된 해당 파츠에서 생성한다. 기본 발광은 투명하다. `character.json`의 `materials.front_right`에 `normal`·`emissive` 등록 셀 PNG를 선택적으로 지정할 수 있다. 보완 면에는 `materials.front_right.underpaint.<파츠 ID>`에 같은 필드를 쓴다. 각 재질은 소유 파츠의 뼈를 따라 변형되고, 노말 방향은 베이커에서 회전한다.
-- 컴파일 레시피의 선택 필드 `underpaint_triangles`는 그리기 순서상 보완 그림을 쓰는 삼각형의 0부터 시작하는 번호다. 베이커는 2배 해상도의 각 샘플에서 현재 포즈의 관측 알파가 양수면 그 뒤의 보완색·노말·발광을 함께 가린다. `paint_order`가 낮은 보완 그림도 소유 파츠의 좌표로 움직인다. 일반 관측 레이어 사이는 기존 반투명 합성을 적용하고 마지막에 기존 알파 컷오프를 적용한다.
+- `forward_deg` and `back_deg` are nonnegative maximum rotation amounts. A lowered arm in the front three-quarter view rotates counterclockwise going forward and clockwise going back. `phase` is an offset in fractions of a cycle, defaulting to 0 for the right arm and 0.5 for the left. Raising the right arm’s forward maximum from 24° to 32° preserves its rear half-cycle and the left arm’s rotation curve. For the in-place swing both boots stay in contact throughout and travel per cycle is zero.
+- For the forearm, add an elbow block such as `"elbow": {"back_deg": 15, "forward_deg": 40, "lag_phase": 0.05}` to each arm’s `arm_swing`. Both angles add forward bend to the source elbow pose (0–180°). A cosine curve connects the values at the rear and front shoulder extremes. Positive `lag_phase` delays the bend by that fraction of the cycle (default 0). Use equal angles for a constant bend. An arm without this block retains its source elbow angle.
+- For extra elbow bend only on the forward swing, add e.g. `"front_extra_deg": 12` to that arm’s `elbow`. Extra bend increases smoothly from neutral to maximum reach. The maximum extra is 0–180° (default 0), and final local bend is capped at 180°. The extra is zero at neutral or behind, independent of the basic bend’s lag phase.
+- To straighten the elbow on the backswing, add e.g. `"back_extend_deg": 20` to the same `elbow` (0–180°, default 0°). Extension increases smoothly from neutral to the rear extreme and stops at the source rest pose. If the two arms have different source shapes, inspect the shoulder–elbow–wrist angle in an upper-body close-up and tune each side separately.
+- `tracks.json` records ground pivot, direction, owner and rest coordinates of each track, and per-frame phase, joint angles, contacts, and transformed coordinates. `right_hand` and `left_hand` use the first registered landmark among `fingertip`, `hand`, and `tip`. Feet use `heel`, then `sole`, then the boot pivot. Elbows, knees, and pelvis use their joint pivots. Character-file `tracks` can map individual tracks to `{"part":"actual_id","point":[x,y]}`.
+- Observed colors get default normals from the registered cell before splitting. Repairs get default normals from the repaired part. Default emission is transparent. In `character.json`, `materials.front_right` can specify registered-cell `normal` and `emissive` PNGs. For repairs use the same fields under `materials.front_right.underpaint.<part ID>`. Each material deforms with its owning bone and the baker rotates its normals.
+- Optional `underpaint_triangles` in the compiled recipe lists the zero-based triangle indices using repair art in draw order. At each 2× resolution sample, positive observed alpha in the current pose masks all rear repair color, normal, and emission. A repair with lower `paint_order` still moves in the owner’s coordinates. Observed layers use the usual semitransparent blending followed by the existing alpha cutoff.
 
-### 화면 안의 회전과 깊이 회전
+### Screen-plane and depth rotation
 
-`animate`에서 X는 화면 오른쪽, Y는 아래쪽, 양의 Z는 관찰자 쪽이다. 화면 안에서 팔을 흔들거나 몸을 옆으로 기울일 때는 파츠의 `angles`로 Z축 주위를 회전한다. 앞뒤로 숙이거나 몸을 돌려 보이는 폭이 달라질 때는 모션 최상위의 `depth_motion`을 함께 지정한다. 등록된 `front_right` 컷아웃에서 단발 포즈와 반복 드라이버 모두 같은 입력을 쓴다.
+In `animate`, X points screen right, Y down, and positive Z toward the viewer. For arm swing or sideways lean in the screen plane, use part `angles` to rotate about Z. For a forward bend or a body turn that changes apparent width, add top-level `depth_motion`. One-shot poses and looping drivers use the same inputs on the registered `front_right` cutout.
 
 ```json
 {
@@ -338,15 +338,15 @@ python -m spritecut bake compiled/recipe.json sheets
 }
 ```
 
-`frames`는 실제 샘플마다 한 항목이다. 각 파츠 ID의 값은 국소 `[pitch, yaw]` 각도(도)이고 생략한 파츠의 국소 각도는 0이다. 양의 pitch는 피벗 위쪽을 관찰자 쪽으로 숙인다. 양의 yaw는 피벗 오른쪽을 멀리 돌린다. pitch → yaw → 기존 화면 안의 회전·이동 → 부모 변환 순으로 합성하고 XY에 직교 투영한다. 자식의 피벗과 검수용 관절점도 같은 변환을 따른다.
+`frames` contains one entry per actual sample. Each part ID maps to local `[pitch, yaw]` in degrees. Omitted local angles are zero. Positive pitch tilts the area above the pivot toward the viewer. Positive yaw turns the area to the right of the pivot away. Apply pitch → yaw → existing in-plane rotation and translation → parent transform, then project orthographically onto XY. Child pivots and review landmarks follow the same transform.
 
-`surfaces`를 생략하면 파츠는 평평한 컷아웃이다. 볼륨을 줄 파츠에는 모션 레시피 기준 경로의 8비트 회색조 맵을 넣는다. 셀 크기·위치는 정지 원화와 같고 0~255의 차이가 `range_px`만큼의 깊이 차이를 나타낸다. 밝은 픽셀이 가까우며 각 파츠의 피벗 깊이를 기준으로 계산한다. 맵을 준 파츠는 보완 레이어까지 픽셀 간격의 메시로 투영한다. 예를 들어 이마를 턱보다 앞으로 두면 고개를 내릴 때 얼굴과 정수리의 보이는 높이가 다르게 변한다. 큰 턴에서 새로 드러날 뒷면은 방향 원화나 보완 그림으로 준비한다. 게임에서는 기존처럼 세 시트와 `clips.json`을 읽는다.
+Without `surfaces`, parts are flat cutouts. For volume, supply an 8-bit grayscale map relative to the motion recipe. Match rest-art cell size and placement. The difference from 0 to 255 spans `range_px` of depth. Brighter pixels are nearer and depth is relative to the part pivot. Mapped parts, including repair layers, project through a pixel-spaced mesh. For example, placing the forehead ahead of the chin changes the visible heights of face and crown differently as the head lowers. Prepare newly visible surfaces on large turns with directional or repair artwork. Game playback still uses three sheets and `clips.json`.
 
-#### 발을 딛고 허리를 돌리는 포즈
+#### Turn the waist with planted feet
 
-골반과 가슴에 각각 국소 yaw를 주면 가슴은 골반 회전을 이어받는다. 앞대각 그림에서는 가까운 어깨와 먼 어깨에 다른 깊이를 주고 허리의 연결부로 갈수록 차이를 줄인다. 머리 위에서 손을 잡는 경우 양쪽 어깨가 그리는 호가 다르므로, 같은 화면상의 접촉점을 각 어깨 기준 좌표로 역투영해 손목 위치를 정한다.
+The chest inherits pelvis rotation when both have local yaw. In front three-quarter art, give the near and far shoulders different depths and taper the difference toward the waist seam. When hands meet overhead, the shoulders trace different arcs. Inversely project the common screen contact into each shoulder’s coordinate system to place the wrists.
 
-저작 스크립트에서 `spritecut.animation.planted_leg.planted_leg_angles`로 발을 디딘 다리의 각도를 구할 수 있다. 정지 고관절·무릎·발목의 XYZ 좌표, 회전 후 고관절 위치, 고정할 발목 위치, 무릎을 굽힐 월드 방향, 허벅지 부모의 월드 회전행렬(3×3)을 준다. 위치 단위는 픽셀이다. 무릎 방향은 고관절–발목 선에서 발끝을 향해 약간 바깥쪽과 깊이 쪽으로 잡을 수 있다. `segment_yaw_deg`는 허벅지와 정강이에 각각 배분할 월드 yaw의 기준값이다.
+In an authoring script, use `spritecut.animation.planted_leg.planted_leg_angles` to solve a planted leg. Supply the rest XYZ of hip, knee, and ankle, the rotated hip position, fixed ankle position, world knee-bend direction, and the thigh parent’s world rotation matrix (3×3). Positions use pixels. The knee direction can point from the hip–ankle line toward the toe, slightly outward and into depth. `segment_yaw_deg` gives the reference world yaw assigned to thigh and shin respectively.
 
 ```python
 from spritecut.animation.planted_leg import planted_leg_angles
@@ -358,19 +358,19 @@ for part, (planar, pitch, yaw) in zip((thigh_id, shin_id, boot_id), leg):
     turns[part] = [pitch, yaw]
 ```
 
-프레임별 `turns`를 `depth_motion.frames`에 넣으면 부츠는 정지 방향을 유지한다. 양쪽 회전 끝과 중앙을 지날 때 뒤꿈치·발끝, 무릎의 상대 위치, 실제 밑창 픽셀을 함께 확인한다.
+Putting the per-frame `turns` in `depth_motion.frames` keeps the boot facing its rest direction. Check heel and toe, relative knee positions, and actual sole pixels at both rotation extremes and through center.
 
-### 준비된 캐릭터의 단발 포즈
+### One-shot poses for a prepared character
 
-게임용 이동 모션은 공통 셀 피벗에 맞춰 제자리에서 굽는다. 캐릭터의 월드 X·Y, 점프 높이와 낙하는 게임이 적용한다. 시트에는 체중을 싣거나 착지할 때 몸을 낮추는 동작, 팔다리와 머리의 상대 움직임을 담는다. 대시의 `root_x_px`는 별도로 읽는 위치 데이터다.
+Bake game locomotion in place around a shared cell pivot. The game applies world X and Y, jump height, and falling. The sheet contains weight shifts, compression at landing, and relative limb and head movement. A dash’s `root_x_px` is separate position data.
 
-점프의 포즈 레시피에 `"pelvis_lock": "airborne"`을 두면 `animate`가 접지 목록이 빈 프레임에서 등록 골반 피벗의 X·Y를 검사한다. 접지 중에는 몸을 낮출 수 있다. 처음부터 공중인 두 번째 점프처럼 클립 전체에서 고정하려면 `"pelvis_lock": "always"`를 쓴다. 골반이 이동한 프레임은 오류에 표시된다. 기준은 원본 셀 좌표이며 출력 여백과 월드 이동 데이터는 검사에서 분리된다. 기존 레시피에서 이 필드를 생략하면 저작된 포즈를 그대로 재현한다.
+Set `"pelvis_lock": "airborne"` in a jump pose recipe to have `animate` check the registered pelvis pivot’s X and Y on frames with empty contacts. Grounded frames can compress. Use `"pelvis_lock": "always"` to lock the whole clip, for example a second jump starting in the air. Errors identify frames where the pelvis moved. The check uses original cell coordinates, independently of output padding and world movement data. Omitting the field reproduces an existing recipe’s authored poses.
 
-`motion-start --parent`는 부모 모션의 `depth_motion.surfaces`에 지정한 깊이 맵을 새 버전에서도 같은 파일로 연결한다. 수정할 맵은 새 버전에 복사하고 해당 파츠의 `map` 경로를 바꾼다.
+`motion-start --parent` keeps the parent’s `depth_motion.surfaces` depth maps linked to the same files in the new revision. Copy any map you plan to edit into the new revision and update that part’s `map` path.
 
-#### 한 발 내딛는 포즈
+#### Take a step
 
-`animate`의 포즈 프레임에서 `sole_targets`로 해부학적 `left` 또는 `right`의 밑창을 배치할 수 있다. `offset_px`는 정지 자세의 뒤꿈치(`heel`)와 앞코(`toe`) 중점에서 잰 셀 좌표 변위다. +X는 화면 오른쪽, −Y는 위다. 선택값 `angle_deg`는 그 중점을 중심으로 정지 밑창을 시계 방향으로 돌리는 각도이며 기본값은 0이다. 아래는 왼발을 들어 올린 프레임과 앞으로 디딘 프레임이다.
+In an `animate` pose frame, use `sole_targets` to position the anatomical `left` or `right` sole. `offset_px` is the cell-coordinate displacement from the midpoint of the rest `heel` and `toe`. +X is screen right and −Y is up. Optional `angle_deg` rotates the rest sole clockwise about that midpoint and defaults to 0. The example shows a lifted left foot followed by a forward step.
 
 ```json
 {
@@ -385,15 +385,15 @@ for part, (planar, pitch, yaw) in zip((thigh_id, shin_id, boot_id), leg):
 }
 ```
 
-오른쪽 앞대각 리그의 골반 → 허벅지 → 정강이 → 부츠 사슬과 부츠의 두 랜드마크를 사용한다. 역할 이름이 다른 캐릭터는 `character.bindings`로 연결한다. `animate`는 해당 프레임의 골반 자세를 반영해 발목까지 닿는 다리 각도를 구한다. 착지한 위치를 유지하는 동안 각 프레임에 같은 변위를 준다. 발을 회수할 때는 중간에 들어 올린 위치를 거쳐 `[0, 0]`으로 돌아온다. 접지는 매 프레임의 `contacts`에 실제 파츠 ID로 기록한다.
+Use the pelvis → thigh → shin → boot chain of the front-right rig and the two boot landmarks. Map alternate role names via `character.bindings`. `animate` calculates leg angles to reach the ankle given the frame’s pelvis pose. Repeat the same displacement on each frame that holds the landing position. To recover, pass through a raised intermediate position and return to `[0, 0]`. Record contact each frame in `contacts` with the actual part IDs.
 
-목표를 지정한 다리의 세 관절은 도구가 푼다. 해당 관절에 직접 지정한 각도·이동과 동시에 쓰면 입력 오류다. 그 다리나 상위 관절을 깊이 방향으로 돌리는 프레임에는 [깊이 회전을 포함한 다리 각도](#발을-딛고-허리를-돌리는-포즈)를 사용한다. 거리와 골반 높이는 캐릭터의 실제 다리 길이에 맞춘다. 베이크 결과에는 기존 프레임 사각형·시간·피벗·접지 규격이 적용된다.
+The tool solves the three joints of a targeted leg. Giving those joints explicit angles or translations in the same frame is an input error. For frames that turn the leg or an ancestor in depth, use [leg angles with depth rotation](#turn-the-waist-with-planted-feet). Fit distance and pelvis height to the character’s actual leg lengths. Baked output uses the existing frame rectangle, duration, pivot, and contact contract.
 
-#### 대시의 프레임별 수평 이동
+#### Per-frame horizontal travel for a dash
 
-포즈로 만든 등속 보행은 `motion.json` 최상위에 `"cycle_advance_px": 16`처럼 한 주기의 수평 이동량을 지정한다. 화면 오른쪽은 양수, 왼쪽은 음수이며 생략하면 0이다. `animate`와 `bake`가 궤적과 클립에 이 값을 보존한다. 노출 시간이 다른 포즈의 월드 접점은 셀의 발 접점 X에 `전진량 × 프레임 시작까지의 누적 시간 / 전체 시간`을 더해 비교한다.
+For constant-speed motion authored as poses, specify horizontal travel per cycle at the top of `motion.json`, for example `"cycle_advance_px": 16`. Screen right is positive, left negative, and the default is zero. `animate` and `bake` preserve the value in tracks and clips. For unequal pose durations, compare world contacts by adding `travel × elapsed time at frame start / total duration` to the foot contact’s cell X.
 
-`spritecut animate character.json motion.json compiled --root-motion root_motion.json`으로 포즈와 같은 프레임 시각에 캐릭터를 이동시킨다. 프레임별 이동과 `cycle_advance_px`를 함께 지정하면 전체 이동량이 일치해야 한다. 아래 예시는 첫 40ms 동안 제자리에 머물고 뒤로 가속한 뒤 -17px에서 멈추는 네 프레임이다.
+Use `spritecut animate character.json motion.json compiled --root-motion root_motion.json` to move the character at the same frame times as the poses. If specifying both per-frame motion and `cycle_advance_px`, their total travel must match. The four-frame example stays in place for the first 40 ms, accelerates backward, and stops at -17 px.
 
 ```json
 {
@@ -405,19 +405,19 @@ for part, (planar, pitch, yaw) in zip((thigh_id, shin_id, boot_id), leg):
 }
 ```
 
-각 샘플은 프레임 시작의 유한한 누적 X(px)이고 첫 위치는 0, 마지막 위치는 부호 있는 `advance_px`다. 양수는 화면 오른쪽이다. 개수와 각 `ms`는 `motion.json`의 `poses`와 일치해야 한다. 기본 포즈 레시피의 전진량은 0이며 이 파일을 주면 베이크 레시피·시트 인덱스·궤적에 전체 이동량과 프레임별 `root_x_px`를 기록한다. 그림과 관절 좌표는 셀 안에 보존된다. `preview`는 프레임이 끝날 때까지 해당 위치를 표시하고, 전후 비교에서도 각 버전의 프레임 시각을 따른다. 기존 대시 시트를 새 방식으로 비교하려면 각 버전의 이동 파일을 주고 두 시트를 다시 굽는다.
+Each sample is a finite cumulative X position in pixels at frame start. The first is 0 and the last is the signed `advance_px`. Positive is screen right. The count and each `ms` must match `poses` in `motion.json`. Pose recipes default to zero travel. Supplying this file records total travel and per-frame `root_x_px` in the bake recipe, sheet index, and tracks. Artwork and joint coordinates stay cell-local. `preview` holds each position until frame end and uses each revision’s frame times in comparisons. To compare older dash sheets this way, supply the respective motion files and rebake both sheets.
 
-`revision.json`의 `root_motion`에 이동 파일 경로를 기록하면 `motion-start --parent vNNN`이 새 버전에 함께 복사한다.
+Record the movement file path in `revision.json` under `root_motion` so `motion-start --parent vNNN` copies it to the new revision.
 
-#### 프레임과 재생 시간
+#### Frames and playback timing
 
-관절 궤적을 함께 비교하면 검수 폴더의 `index.json`에서 `landmarks.right_hand.before`와 `after`처럼 각 버전의 통계를 읽을 수 있다. `vertical_range_px`는 셀 안에서 가장 높은 Y와 낮은 Y의 차이, `path_length_px`는 연속 프레임의 XY 이동 거리 합이다. `peak_speed_px_s`는 두 프레임 시작점 사이의 거리를 앞 프레임의 재생 시간으로 나눈 속도의 최댓값이다. 각 버전의 원래 시간표를 쓰며 루프에서만 마지막→첫 프레임 구간을 포함한다. `segment_speeds_px_s` 배열의 첫 값은 F01→F02의 평균 화면 속도(px/s)다. 단발은 N−1개, 루프는 N개이며, 이전·후보의 동작 구간에서 가속과 감속이 어디에 집중되는지 비교할 수 있다.
+When comparing joint tracks, read revision statistics such as `landmarks.right_hand.before` and `after` in the review directory’s `index.json`. `vertical_range_px` is the difference between extreme cell Y values. `path_length_px` sums XY distances between consecutive frames. `peak_speed_px_s` is the largest distance between frame starts divided by the preceding frame’s duration. Statistics use each revision’s original timing and include last-to-first only for loops. The first `segment_speeds_px_s` entry is the mean screen speed from F01 to F02 in px/s. One-shots have N−1 entries and loops have N. Compare where acceleration and deceleration concentrate in the previous and candidate motion segments.
 
-프레임 시간을 수정한 뒤에는 `spritecut preview 새시트/clips.json 새검수폴더 --clip 이름 --before 이전시트/clips.json`으로 두 버전을 나란히 재생한다. 셀·피벗·반복 여부를 맞춘다. 단발 동작은 같은 시각에 시작해 각자의 원래 속도로 재생하고, 짧은 쪽의 마지막 포즈를 긴 쪽이 끝날 때까지 표시한다. 반복 동작은 전체 주기 길이를 맞춘다. `index.json`에서 `before_duration_ms`는 이전 클립 길이, `duration_ms`는 현재 클립 길이, `comparison_duration_ms`는 비교 영상 길이다. 어느 한쪽에서 프레임이 바뀔 때마다 같은 경과 시간의 두 그림을 표시한다. 양쪽의 `--tracks`와 `--before-tracks`를 함께 주면 `max_delta_px`도 그 순간에 표시된 관절 좌표끼리 비교한다.
+After editing durations, run `spritecut preview new-sheets/clips.json new-review --clip clip_name --before previous-sheets/clips.json` to play both revisions side by side. Match cell, pivot, and loop flag. One-shots start together and play at their original speeds. The shorter clip holds its final pose until the longer one ends. For loops, match total cycle lengths. In `index.json`, `before_duration_ms` is the previous clip length, `duration_ms` the current length, and `comparison_duration_ms` the comparison length. When either clip changes frames, the display shows both poses at the same elapsed time. With both `--tracks` and `--before-tracks`, `max_delta_px` also compares the joint coordinates displayed at those instants.
 
-`preview --check-gaps`는 컬러 시트에서 알파 96 이상인 픽셀을 대각선까지 연결하고, 면적 4px 이상인 덩어리가 둘 이상인 프레임을 찾는다. `index.json`의 `gaps.current`와 선택 항목 `gaps.before`에 각 클립에서 검사한 프레임 수와 `split_frames`를 기록한다. 각 항목의 `frame_index`는 해당 클립의 0부터 시작하는 프레임 번호, `elapsed_ms`는 그 프레임의 시작 시각이다. `components[].rect`는 셀 왼쪽 위 기준 [x, y, 너비, 높이]다. 의도적으로 떨어진 장식·이펙트도 검출될 수 있다. 다른 쪽 픽셀을 통해 이어진 소매 안쪽의 틈은 관절을 확대해 확인한다.
+`preview --check-gaps` finds frames with at least two connected components of area 4 pixels or more, using color-sheet alpha ≥ 96 and including diagonal neighbors. In `index.json`, `gaps.current` and optional `gaps.before` record each clip’s inspected frame count and `split_frames`. Each entry’s `frame_index` is zero-based within its clip and `elapsed_ms` is its start time. `components[].rect` gives [x, y, width, height] from the cell’s top left. Intentionally detached ornaments and effects can also register. Enlarge the joint to check for gaps inside sleeves that remain connected through other pixels.
 
-`animate`의 `poses` 배열에는 실제 재생할 순서로 프레임을 넣는다. 각 프레임에 양의 정수 `ms`와 지면에 닿는 파츠 ID 목록 `contacts`를 지정한다. 공중에서는 빈 배열을 쓴다. `angles`는 정지 자세에 더할 국소 회전각(도), `translations`는 부모 좌표계에서의 이동량 `[x, y]`(px)이며 키는 등록된 파츠 ID다. 매 프레임은 같은 정지 자세에서 출발한다. 홀드는 해당 프레임의 시간을 늘린다. `loop`의 기본값은 `false`이고 이동 파일을 생략하면 전진량은 0이다.
+List `animate` frames in playback order in `poses`. Each frame specifies positive integer `ms` and a `contacts` list of part IDs touching the ground. Use an empty array in the air. Keyed by registered part ID, `angles` adds local rotation in degrees to rest and `translations` gives `[x, y]` pixel offsets in parent coordinates. Every frame starts from the same rest pose. Lengthen a frame to hold it. `loop` defaults to `false` and travel is zero if the movement file is omitted and no travel is specified.
 
 ```json
 {
@@ -430,9 +430,9 @@ for part, (planar, pitch, yaw) in zip((thigh_id, shin_id, boot_id), leg):
 }
 ```
 
-#### 손에 붙이는 소품
+#### Handheld props
 
-`character.json`의 선택 항목 `attachments`에 소품을 등록하면 그 재료를 사용하는 클립에 소품이 함께 구워진다. 아래 검은 손의 이동과 회전을 상속하고, 각 포즈의 `angles.blade`와 깊이 회전으로 손잡이 피벗 주위를 돌 수 있다.
+Register props in optional `attachments` in `character.json` to bake them into clips using those materials. The sword below inherits hand translation and rotation. Each pose can also rotate it about the grip pivot with `angles.blade` and depth rotation.
 
 ```json
 {
@@ -444,11 +444,11 @@ for part, (planar, pitch, yaw) in zip((thigh_id, shin_id, boot_id), leg):
 }
 ```
 
-소품 ID는 캐릭터 안에서 고유하며 부모는 피벗이 등록된 신체 파츠다. 컬러와 선택적 `normal`·`emissive` PNG는 캐릭터 파일 기준 경로의 동일 크기 RGBA 셀이다. 정지 자세에서 손잡이와 손바닥을 맞춘다. `order`는 신체 파츠와 같은 정수 그리기 순서를 쓴다. 같은 순서의 관측 파츠 뒤에 소품을 그리므로 손가락으로 손잡이와 빛을 덮으려면 손보다 작은 값을 준다. 장비별 재료 버전을 만들면 같은 원화와 마스크를 공유할 수 있다.
+A prop ID must be unique within the character and its parent must be a body part with a registered pivot. Color and optional `normal` and `emissive` PNGs are equal-sized RGBA cells with paths relative to the character file. Align grip and palm at rest. `order` uses the body parts’ integer draw order. At equal order the prop draws after observed parts, so give it a lower value than the hand for fingers to cover the grip and its emission. Equipment-specific material revisions can share the same source art and masks.
 
-### 준비된 캐릭터의 대기·걷기·달리기
+### Idle, walk, and run for a prepared character
 
-같은 `animate → bake` 명령에서 `idle`, `locomotion`, `arm_swing`을 조합한다. 모두 같은 주기 `frames × ms`를 사용한다. `clip`은 내보낼 이름이고, 동작의 종류와 수치는 개별 설정에 들어간다.
+Combine `idle`, `locomotion`, and `arm_swing` in the same `animate → bake` workflow. All use the same period, `frames × ms`. `clip` is the exported name. The individual settings specify motion type and parameters.
 
 ```json
 {
@@ -457,7 +457,7 @@ for part, (planar, pitch, yaw) in zip((thigh_id, shin_id, boot_id), leg):
 }
 ```
 
-대기의 가슴은 휴지 자세에서 시작해 ¼주기에서 가장 높이 올라간다. `chest_bob_px`는 한쪽 세로 진폭(px, 기본 0.6), `chest_deg`·`head_deg`는 각각 부모 기준 최대 각도(기본 0°), `phase`는 주기 단위 오프셋(기본 0)이다. 골반, 무릎, 양발은 고정되고 두 부츠가 계속 접지한다. 가슴의 자식인 머리와 팔은 해당 변환을 상속한다.
+In idle, the chest starts at rest and reaches its highest point at ¼ cycle. `chest_bob_px` is one-sided vertical amplitude (default 0.6 px). `chest_deg` and `head_deg` set maximum parent-relative angles (default 0°). `phase` is an offset in cycles (default 0). The pelvis, knees, and feet stay fixed and both boots remain grounded. The head and arms inherit the chest transform as children.
 
 ```json
 {
@@ -475,27 +475,27 @@ for part, (planar, pitch, yaw) in zip((thigh_id, shin_id, boot_id), leg):
 }
 ```
 
-- 걷기와 달리기는 골반 → 양쪽 `thigh` → `shin` → `boot`의 피벗과 부츠의 `landmarks.heel`·`toe`를 사용한다. 앞코가 뒤축보다 화면 오른쪽이어야 한다. 오른발은 위상 0, 왼발은 0.5에 착지한다. 팔을 반대쪽 발과 함께 앞으로 보내려면 예제의 팔 위상을 쓴다.
-- `cycle_advance_px`는 한 주기의 전진량, `stance_fraction`은 한 발의 접지 시간 비율, `lift_px`는 기본 발 회수 곡선의 최고 밑창 높이다. `kind: "walk"`는 0.5 이상 1 미만, `kind: "run"`은 0 초과 0.5 미만의 접지 비율을 쓴다. 예를 들어 달리기에 `cycle_advance_px: 24`, `stance_fraction: 0.38`, `lift_px: 4.2`를 지정하면 양발이 함께 뜨는 구간이 생긴다. 실제 샘플에 양발 착지가 있고, 달리기에는 양발이 뜬 프레임도 있어야 한다.
-- 달리기의 공중 자세는 세 가지 선택값으로 조절한다. `flight_height_px`는 양발이 뜨는 구간에서 발·골반·상체에 함께 더하는 수직 상승 높이다. 이탈과 착지에서 위치와 속도가 매끄럽게 이어지고 중간에서 최고점에 이른다. `flight_tuck_px`는 한 발이 뒤에서 회수될 때 발목을 몸 쪽으로 올리는 추가 높이다. `swing_reach_px`는 회수 초반에 뒤축을 뒤로 당기고 다음 착지 직전에 발을 앞으로 내미는 추가 수평 범위다. 두 값 모두 그 발의 지지 구간에는 0으로 수렴한다. 세 값의 단위는 등록 셀의 픽셀이며 기본값은 0이다. 짧은 다리는 `lift_px`와 `flight_tuck_px`의 합이 무릎을 몸통 안으로 끌어올리지 않는지 본다.
-- 달리기에서 땅을 차고 난 뒷발을 더 뒤로 보내려면 `rear_kick_px`에 등록 셀의 수평 픽셀 거리를 지정한다. 앞코가 지면을 떠날 때부터 발목을 뒤로 보내며, 한 발의 비접지 구간 29% 지점에서 최대가 되고 58% 지점에서 원래 궤적으로 매끄럽게 돌아온다. 거리는 두 다리뼈가 닿는 범위로 제한한다. 이 값만 바꾸면 골반, 밑창의 높이, 앞발을 내밀어 착지하는 궤적과 접지 시간은 일치한다. 기본값은 0이다.
-- `landing_reach_px`는 달리기에서 양발의 착지점을 진행 방향으로 옮길 거리다. 단위는 등록 셀의 픽셀이고 기본값은 0이다. 비접지 구간의 마지막 36%에서 발을 앞으로 뻗어 새 뒤꿈치 위치에 도달한다. 지지하는 동안 같은 거리만큼 옮긴 발자국 위에서 구르므로 주기당 전진량과 양발 사이의 보폭이 유지된다. 발을 떼면 비접지 구간의 9~24% 사이에 이동량을 해제해 뒤차기의 정점은 기존 발목 궤적으로 돌아간다. 착지 자세는 다리 길이에 따라 골반 높이에도 영향을 줄 수 있다. `heel_strike_deg`로 착지할 때 앞코가 들리는 각도를 지정한다.
-- 달리기 중 한쪽 다리만 다듬을 때 각 옵션에 `{"right": 값}` 또는 `{"left": 값}`을 준다. `rear_lift_scale`은 발을 떼는 순간을 기준으로 뒤축이 더 올라가는 높이의 비율이다(0~1, 기본 1). `release_ease`는 `landing_reach_px`에 의한 수평 이동량이 회수 초반부터 풀리게 하는 정도다(0~1, 기본 0). 비접지 구간의 22%에서 원래 수평 궤적으로 돌아온다. `prestrike_extend_deg`는 착지 직전에 무릎을 추가로 펴는 최대 각도다(0~90°, 기본 0). 부츠의 기울기를 유지하면서 관절의 남은 신전 각도와 지면 여유 안에서 적용한다. 세 옵션은 골반을 계산한 뒤 선택한 다리의 공중 자세에만 적용되므로 반대쪽 다리와 양발의 접지 위치가 유지된다.
-- 한쪽 무릎이 지나치게 높이 올라오면 `locomotion`에 `"recovery_lower_px": {"left": 3.5}`처럼 회수 중인 발목을 낮출 최대 거리를 등록 셀 픽셀로 지정한다. 키는 캐릭터 자신의 `left`, `right`이며 생략한 쪽은 0이다. 반대발의 뒤축 착지부터 보정을 시작해 두 뒤축 착지의 중간 시점에 최대가 되고 자기 발이 착지할 때 0이 된다. 무릎은 등록된 두 다리뼈 길이로 다시 계산한다. 보정량은 남은 다리 신전 범위와 밑창의 지면 간격으로 제한한다. 골반과 반대발 궤적, 양발의 접지·체공 시간은 보정 전후에 일치한다.
-- 공중 느낌을 검수할 때는 접지 목록이 빈 프레임에서 실제 컬러 셀의 가장 낮은 부츠 픽셀과 고정 지면선 사이에 **완전히 빈 행**이 보이는지 확인한다. 머리·안테나의 위쪽 여백, 착지 시의 무릎 압축, 뒤에서 접힌 발과 앞으로 뻗은 발의 실루엣을 전신으로 함께 본다.
-- 선택값 `bob_px`와 `sway_px`는 골반의 상하·좌우 진폭(기본 0)이다. 골반 높이는 등록된 다리 길이로 발목 목표에 닿도록 보정한다. `heel_strike_deg`·`toe_off_deg`는 각각 뒤축 착지와 앞꿈치 밀기 각도(기본 10°·16°)다. `ground_y`의 기본값은 두 부츠의 뒤축·앞코 중 가장 아래에 있는 y 좌표다. 한 발의 지지점은 월드 이동량을 더하면 고정된다.
-- `compression_at_stance`는 각 발의 착지(0)부터 이탈(1) 사이에서 골반의 상하 곡선이 가장 낮아지는 시점이다. 기본값은 0.32다. 참고 동작에서 착지 후 골반이 가장 낮아질 때까지의 시간을 한 발의 지지 시간으로 나눠 지정한다. 실제 골반 좌표에는 다리 길이와 체공 보정도 반영되므로 베이크한 궤적에서 최저점을 확인한다.
-- 발볼을 굽히려면 `locomotion` 안에 `"forefoot": {"follow": 1, "ball_fraction": 0.55, "blend_px": 2}`를 넣는다. `follow`는 뒤축을 들 때 밑창의 기울기를 앞볼이 얼마나 상쇄할지 정한다(0~1). 1이면 뒤축이 들려도 앞볼에서 앞코까지 지면과 평행하게 놓인다. 들어 올린 발은 같은 곡선에서 펴져 다음 뒤축 착지를 준비한다. 부츠의 `landmarks.ball`을 우선하고, 생략하면 뒤축→앞코 선분에서 `ball_fraction`(0 초과 1 미만) 위치를 쓴다. `blend_px`는 관절 주변의 가중치 전이 너비이며 작은 부츠에서는 사용 가능한 밑창 길이에 맞춘다. 세 값의 기본값은 위 예제와 같다.
-- 달리기에서 지면을 밀 때 허벅지를 더 뒤로 보내려면 `locomotion.push_off_thigh_deg`에 `{"left": 19}`처럼 다리별 추가 회전량(0~90°)을 준다. 지지기의 32%부터 보정을 키우고, 발을 뗀 뒤 회수 구간의 절반까지 원래 자세로 돌아온다. 고관절과 발목 경로를 유지하며 무릎을 뒤로 보내기 위해 화면에 투영된 정강이를 길이 방향으로만 줄인다. 투영 길이는 원래의 70% 이상이며 무릎이 반대로 꺾이지 않도록 실제 회전량을 제한한다. 정강이 그림·랜드마크·부착물은 같은 축을 따르고 부츠의 크기와 기울기는 유지된다.
-- 기본 부츠는 뒤축과 앞코를 가진 강체다. `forefoot`를 생략하거나 `follow`를 0으로 두면 기존 메시와 궤적을 재현한다. 켜면 등록된 앞코를 기준으로 관측·보완 부츠의 발볼을 같은 메시 변형식으로 구부리고, 발목과 뒤축은 기존 IK 경로를 따른다. `tracks.json`에 `left_ball`·`right_ball`의 변형 좌표와 프레임마다 `forefoot_deg.<부츠 ID>`가 추가된다. 같은 이름의 궤적을 사용자가 지정한 경우에는 등록 발볼점과 일치해야 한다.
-- 선택값 `upper_body_follow`는 골반의 상하 반동이 가슴으로 전달되는 비율(0~1, 기본 1)이다. 가슴이 골반의 직접 자식일 때 사용한다. 0.65면 골반의 국소 반동이 1px 내려갈 때 가슴은 0.65px 내려가고 머리·양팔은 가슴을 따라간다. 골반의 좌우 이동과 `flight_height_px`에 의한 전신 상승은 가슴에도 전부 전달한다. 대기 호흡을 함께 지정하면 이 이동에 더한다.
-- `idle` 또는 `locomotion` 레시피의 최상위 `torso_lean_deg`는 허리에서 상체 전체를 기울이는 각도다(기본 0°). 가슴이 골반의 직접 자식이고 가슴 피벗이 허리에 등록된 리그에서 사용한다. `front_right`에서 양수는 화면 오른쪽으로 상체를 숙이고 머리와 어깨가 따라간다. 제자리에서 헐떡일 때는 숙인 각도에 호흡 회전이 더해지고 골반과 양발은 고정된다.
-- 목의 위치는 몸통을 따라가면서 시선을 수평에 가깝게 유지하려면 `torso_lean_deg`와 함께 최상위 `head_lean_follow`를 지정한다. 가슴의 직접 자식인 머리가 몸통 기울기를 따르는 비율이다(0~1, 기본 1). 0이면 목에서 몸통 기울기를 전부 상쇄하고 호흡에 의한 머리 움직임은 더해진다.
-- 보행의 `tracks.json`은 가슴·머리(등록된 경우), 기존 팔·무릎·발과 양쪽 `heel`·`toe`의 셀 좌표, 프레임별 `offsets`(부모 좌표계의 평행이동)를 기록한다. `contact_points.<부츠 ID>`에는 그 프레임에서 지면을 짚는 `mark`(heel 또는 toe)와 실제 셀 좌표 `point`가 있다. 공중에는 해당 부츠 항목이 없다. 실제 바닥 미끄러짐은 같은 접점의 x에 `cycle_advance_px × phase`를 더해 비교한다. 앞뒤 프레임의 접점 이름이 바뀔 때는 양 프레임에 공통인 뒤축 또는 앞코를 추적한다.
+- Walk and run use the pivots of pelvis → each `thigh` → `shin` → `boot` and the boot’s `landmarks.heel` and `toe`. The toe must lie to the screen right of the heel. The right foot lands at phase 0 and the left at 0.5. Use the example arm phases to swing each arm forward with the opposite foot.
+- `cycle_advance_px` is travel per cycle, `stance_fraction` the fraction of a cycle that one foot stays planted, and `lift_px` the peak sole height of the basic recovery curve. `kind: "walk"` uses [0.5, 1) and `kind: "run"` uses (0, 0.5) for stance fraction. For example, a run with `cycle_advance_px: 24`, `stance_fraction: 0.38`, and `lift_px: 4.2` has a flight interval. The actual samples must include touchdown for both feet and, for a run, a frame with both feet airborne.
+- Three optional settings shape the airborne run pose. `flight_height_px` raises feet, pelvis, and upper body together during flight. Position and velocity join smoothly at release and landing and height peaks in the middle. `flight_tuck_px` lifts the recovering rear ankle farther toward the body. `swing_reach_px` adds horizontal range by pulling the heel back early in recovery and extending the foot before touchdown. Both offsets approach zero during the foot’s stance. All three values use registered-cell pixels and default to 0. On short legs, check that combined `lift_px` and `flight_tuck_px` do not pull the knee into the torso.
+- Set `rear_kick_px` to send the rear foot farther back after push-off, in horizontal registered-cell pixels. The ankle moves back from toe-off, peaks at 29% of the airborne interval, and returns smoothly to its original path at 58%. Reach is limited by the two leg bones. Changing only this value preserves pelvis position, sole height, forward landing reach, and contact timing. Default 0.
+- `landing_reach_px` moves both run touchdown points forward in registered-cell pixels (default 0). During the final 36% of swing the foot extends to the new heel position. Throughout stance it rolls along a footprint shifted by the same amount, preserving travel per cycle and stride between feet. After toe-off the offset releases between 9% and 24% of swing, returning to the existing ankle path at peak rear kick. Reach constraints can change pelvis height at landing. Set `heel_strike_deg` for toe lift on touchdown.
+- To refine one running leg, give each option `{"right": value}` or `{"left": value}`. `rear_lift_scale` scales additional heel rise relative to release (0–1, default 1). `release_ease` controls how early the horizontal offset from `landing_reach_px` releases in recovery (0–1, default 0), returning to the original horizontal path at 22% of swing. `prestrike_extend_deg` adds knee extension just before touchdown (0–90°, default 0). It preserves boot tilt within remaining joint extension and ground clearance. All three options apply only to the selected airborne leg after pelvis evaluation, preserving the other leg and both feet’s contact positions.
+- If a knee rises too high, set e.g. `"recovery_lower_px": {"left": 3.5}` in `locomotion` for the maximum lowering of the recovering ankle in registered-cell pixels. Keys are anatomical `left` and `right`. Omitted sides default to 0. Correction starts at opposite heel strike, peaks halfway between the two heel strikes, and ends at the adjusted foot’s touchdown. The knee is solved again with the registered bone lengths. Remaining leg extension and sole clearance limit the correction. Pelvis and opposite-foot tracks and both feet’s stance and flight timing are preserved.
+- To assess flight, inspect empty-contact frames for **completely empty rows** between the lowest actual boot pixel in the color cell and the fixed ground line. Review head and antenna clearance, knee compression at landing, and silhouettes of the folded rear leg and reaching front leg in the whole-body view.
+- Optional `bob_px` and `sway_px` set vertical and horizontal pelvis amplitudes (default 0). Pelvis height adjusts for registered leg lengths so the ankles can reach their targets. `heel_strike_deg` and `toe_off_deg` set heel-strike and toe-off angles (defaults 10° and 16°). `ground_y` defaults to the lowest y among the heels and toes of both boots. Each stance point stays fixed after adding world travel.
+- `compression_at_stance` sets where the pelvis vertical curve reaches its minimum between touchdown (0) and release (1), default 0.32. Divide the reference time from touchdown to the pelvis minimum by the foot’s stance duration. Verify the minimum in the baked track because final pelvis coordinates also include reach and flight corrections.
+- To bend the forefoot, add `"forefoot": {"follow": 1, "ball_fraction": 0.55, "blend_px": 2}` to `locomotion`. `follow` (0–1) controls how much the forefoot offsets sole tilt as the heel rises. At 1, the sole between ball and toe remains parallel to the ground. In swing the foot straightens along the same curve for the next heel strike. The tool prefers the boot’s `landmarks.ball`, falling back to the point at `ball_fraction` (strictly between 0 and 1) on the heel-to-toe segment. `blend_px` is the width of the weight transition around the joint and is fitted to available sole length on small boots. The example shows all three defaults.
+- To extend the thigh farther back during run push-off, set extra rotation per leg (0–90°) in `locomotion.push_off_thigh_deg`, for example `{"left": 19}`. Correction increases from 32% of stance and returns to the original pose by halfway through recovery. The projected shin shortens only along its length to send the knee back while preserving hip and ankle paths. Projected length stays at least 70% of the original and applied rotation is limited to prevent reverse knee bend. Shin art, landmarks, and attachments follow the same axis. Boot size and tilt are preserved.
+- By default the boot is rigid with a heel and toe. Omitting `forefoot` or setting `follow` to 0 reproduces the existing mesh and tracks. When enabled, the same mesh deformation bends the observed and repaired boot at the ball using the registered toe. Ankle and heel retain their IK paths. `tracks.json` gains deformed coordinates for `left_ball` and `right_ball` plus per-frame `forefoot_deg.<boot ID>`. A user track with the same name must match the registered ball point.
+- Optional `upper_body_follow` sets how much vertical pelvis recoil reaches the chest (0–1, default 1). Use it with a chest directly parented to the pelvis. At 0.65, a local 1 px pelvis drop moves the chest 0.65 px, with the head and arms following. The chest inherits all horizontal pelvis travel and the whole-body rise from `flight_height_px`. Idle breathing, when specified, adds to this movement.
+- Top-level `torso_lean_deg` in an `idle` or `locomotion` recipe tilts the entire upper body at the waist (default 0°). Use a rig with the chest directly parented to the pelvis and its pivot at the waist. In `front_right`, positive angles tilt the torso screen right with the head and shoulders following. For in-place panting, breathing rotation adds to the lean while pelvis and feet stay fixed.
+- To keep the gaze near level as the neck follows the torso, set top-level `head_lean_follow` with `torso_lean_deg`. This is the fraction of torso lean inherited by the head when directly parented to the chest (0–1, default 1). At 0, the neck cancels torso lean completely and breathing-induced head motion still applies.
+- Locomotion `tracks.json` records cell coordinates for chest and head when registered, the existing arm, knee, and foot tracks, both `heel` and `toe` points, and per-frame `offsets` (translations in parent coordinates). `contact_points.<boot ID>` records the supporting `mark` (heel or toe) and actual cell `point`. Airborne boots have no entry. Measure ground slip by adding `cycle_advance_px × phase` to the same contact point’s x. When the contact name changes between frames, track the heel or toe common to both.
 
-### 마스크가 지정한 영역의 지연 변형
+### Delayed deformation in masked regions
 
-`character.json`의 `influences`가 가리키는 v1 인덱스에 `cell`, `layers.<이름>.owner`, `views.front_right.weights.<이름>`을 등록한다. 가중치 PNG 경로는 인덱스 기준이고 등록 셀과 같은 크기의 8비트 회색조다. 0은 고정, 255는 최대 영향이며 가중치는 소유 파츠의 관측·보완 픽셀 범위에 둔다. 사용할 레이어만 모션 최상위의 `secondary` 배열에 넣는다.
+In the v1 index referenced by `character.json`’s `influences`, register `cell`, `layers.<name>.owner`, and `views.front_right.weights.<name>`. Weight PNGs are 8-bit grayscale images at registered-cell size, with paths relative to the index. Zero is fixed and 255 is maximum influence. Keep weights within the owner’s observed and repaired pixels. List only layers used by the clip in the motion’s top-level `secondary` array.
 
 ```json
 [
@@ -504,23 +504,23 @@ for part, (planar, pitch, yaw) in zip((thigh_id, shin_id, boot_id), leg):
 ]
 ```
 
-`lag_phase`는 0 이상 1 미만의 지연량이다. 가슴 피벗이 지연 시점과 현재 시점에서 몇 px 높이 차이가 나는지 계산하고, 그 차이에 2축 `gain`을 곱한다. 레이어마다 `max_px`로 길이를 제한한 뒤 마스크 가중치를 적용한다. 한 소유 파츠에 지정된 레이어의 변위는 더한다. 이 방식은 발 착지와 상체 반동의 시차를 반복 가능한 곡선으로 표현한다. 루프 직전의 움직임도 다음 주기의 첫 프레임에 반영된다. 계산은 소유 파츠의 휴지 좌표에서 한 뒤 부모 뼈 변환을 적용한다. 보완 영역, 컬러·노말·발광 시트에도 같은 메시와 샘플 위치를 쓴다. 관절 궤적은 강체 랜드마크를 기록하므로 마스크 영역의 차이는 실제 시트 픽셀로 확인한다.
+`lag_phase` is a delay in [0, 1). Compute the difference in chest-pivot height between the delayed and current samples and multiply by the two-axis `gain`. Limit the vector length per layer with `max_px`, then apply the mask weights. Displacements add for layers with the same owner. This models the delay between foot contact and upper-body recoil with a reproducible curve. Motion immediately before the loop boundary also affects the next cycle’s first frame. Calculate in the owner’s rest coordinates before applying the parent bone transform. Repairs and color, normal, and emissive sheets use the same mesh and sample positions. Joint tracks contain rigid landmarks, so inspect actual sheet pixels for masked changes.
 
-선택 항목 `chain`은 해당 파츠에 등록된 뿌리·중간·끝 랜드마크 이름 세 개다. 지연된 목표 방향을 따라 뿌리에서 먼저 회전하고 중간 관절에서 끝으로 갈수록 굽힘을 더한다. 포니테일 뿌리와 맞닿는 픽셀을 고정하려면 그 부분의 가중치를 0으로 칠한다. `chain`을 생략한 가슴·옷감은 가중치에 비례한 선형 모핑을 쓴다.
+Optional `chain` lists three landmark names registered on the part for root, middle, and tip. The chain rotates first at the root toward the delayed target direction, then adds bend from the middle joint toward the tip. Paint zero weights where the ponytail root should stay pinned. Chest and cloth layers without `chain` use linear morphing proportional to weight.
 
-## 제작 뷰어의 연결 재생
+## Sequence playback in the production viewer
 
-제작 루트의 `selection.json`에 선택 항목 `sequences`를 둔다. 각 시퀀스는 화면에 표시할 `name`과 순서대로 재생할 `steps`를 가진다. 아래 예는 첫발에 이어 걷기를 두 주기 재생한다.
+Use optional `sequences` in the production root’s `selection.json`. Each sequence has a display `name` and ordered `steps`. This example plays a first step followed by two walk cycles.
 
 ```json
-{"sequences":[{"name":"걷기 시작","steps":[{"motion":"walk_start","label":"첫발"},{"motion":"walk","repeat":2}]}]}
+{"sequences":[{"name":"Start walking","steps":[{"motion":"walk_start","label":"First step"},{"motion":"walk","repeat":2}]}]}
 ```
 
-구간의 `version`을 생략하면 채택 버전, 다음으로 검수 버전을 읽는다. `clip`의 기본값은 모션 폴더 이름이다. 반복 횟수는 1~16이며 뷰어에서 반복 클립의 횟수를 바꿀 수 있다. 구간 버튼이나 프레임 이동으로 경계를 확인한다. 각 시트의 피벗을 같은 위치에 두고 실제 프레임 시간을 사용한다. 이동 바닥선은 프레임의 `root_x_px`를 우선하고, 해당 값이 없으면 주기 전진량을 시간에 따라 나눈다. 경계 자세 겹치기는 새 구간의 처음 세 프레임에 직전 구간의 마지막 실루엣을 표시한다.
+If a step omits `version`, the viewer selects the adopted revision, then falls back to the reviewed revision. `clip` defaults to the motion directory name. Repeat counts range from 1 to 16 and can be adjusted for looping clips in the viewer. Use step buttons or frame stepping to inspect boundaries. The viewer aligns sheet pivots and uses actual frame durations. The moving ground line prefers per-frame `root_x_px` and otherwise distributes cycle travel over time. The boundary overlay shows the preceding step’s final silhouette over the new step’s first three frames.
 
-## 두 클립 사이의 연결 프레임
+## Transition frames between two clips
 
-`python -m spritecut transition transition.json build/first-step`은 두 시트에서 대응점을 따라 중간 그림을 만들고 독립적인 단발 클립을 출력한다. 다음 레시피에서 경로는 JSON 파일이 있는 폴더 기준이다. 좌표는 각 **원본 셀 왼쪽 위** 기준 픽셀이다. 예시 좌표는 실제 캐릭터에 맞춰 지정한다.
+`python -m spritecut transition transition.json build/first-step` builds intermediate images from corresponding points on two sheets and outputs an independent one-shot clip. Paths in the following recipe resolve relative to the JSON file. Coordinates are pixels measured from **each source cell’s top left**. Replace the example points with landmarks for the actual character.
 
 ```json
 {
@@ -537,8 +537,8 @@ for part, (planar, pitch, yaw) in zip((thigh_id, shin_id, boot_id), leg):
 }
 ```
 
-- `frames`는 양끝을 포함한 출력 장수(최소 2)다. 첫 장은 `from.frame`(기본 마지막), 끝 장은 `to.frame`(기본 첫 장)을 공통 피벗에 놓은 원본이다. 번호는 0부터 센다. 내부에서는 출발 쪽을 첫 장부터 앞으로, 도착 쪽을 끝 장에 맞춰 앞으로 샘플링한다. 반복 클립은 순환하고 단발 클립은 양끝에서 멈춘다.
-- 각 점에는 고정 `[x,y]` 또는 원본 프레임 수만큼의 좌표 배열을 쓴다. 컴파일된 궤적이 있으면 같은 위치에 `"tracks": "walk/compiled/tracks.json", "landmarks": ["pelvis", "head"]`를 지정해 `points`를 대신한다. 양쪽 지점 이름을 맞추고 같은 위치에 중복점을 두지 않는다. 셀 모서리는 자동으로 등록된다. 여러 형태를 한 번에 만들 때는 `clips`에 출력 이름을 추가한다.
-- 셀 크기가 다르면 피벗을 맞춘 두 사각형을 모두 담는다. 픽셀을 그대로 보존하려면 입력 피벗들 간 차이가 정수여야 한다. 세 재질에 같은 삼각형 변형을 적용하고 노말 방향, 반투명 경계와 발광 범위를 함께 보간한다.
-- 기본 시간은 두 샘플의 원래 프레임 시간을 완만하게 혼합한다. `ms`로 전체 프레임에 적용할 하나의 시간 또는 프레임별 양의 정수 배열을 지정할 수 있다. 접지는 보간 비중이 더 큰 원본을 따른다(절반에서 도착 쪽). 이동은 각 원본의 프레임별 이동 속도 또는 주기 평균 속도를 혼합해 출력 시간에 따라 누적한다. 원본의 공격·음향 이벤트는 연결 클립에 복제하지 않는다.
-- 출력 폴더에는 컬러·노말·이미시브 PNG와 프레임 좌표·시간·피벗·접지·이동량을 담은 표준 `clips.json`이 생긴다. 새 폴더를 사용한다.
+- `frames` is the output count including both endpoints (minimum 2). The first image is the original `from.frame` (default last) and the final image is the original `to.frame` (default first), both placed at the shared pivot. Indices start at 0. For intermediate frames, sample the source forward from its first selected frame and the destination forward aligned to its ending frame. Looping inputs wrap and one-shots hold at the ends.
+- Each point accepts a fixed `[x,y]` or one coordinate pair per source frame. With compiled tracks, supply e.g. `"tracks": "walk/compiled/tracks.json", "landmarks": ["pelvis", "head"]` in place of `points`. Match landmark names across inputs and avoid duplicate points at the same location. Cell corners register automatically. To create several variants at once, add output names under `clips`.
+- For different cell sizes, the output encloses both pivot-aligned rectangles. Input pivot differences must be integers to preserve original pixels. All three materials use the same triangle deformation, interpolating normal directions, semitransparent edges, and emissive coverage together.
+- Default timing smoothly blends the two samples’ original durations. Use `ms` for one duration across all frames or an array of positive integers per frame. Contacts follow the source with the larger interpolation weight, choosing the destination at halfway. For movement, blend per-frame source velocities or cycle-average velocities and accumulate over output time. Source attack and sound events are excluded from the transition clip.
+- The output contains color, normal, and emissive PNGs and standard `clips.json` with rectangles, timing, pivot, contacts, and travel. Use a new output directory.

@@ -3,38 +3,38 @@ name: spritecut-rig
 description: Author directional part masks, joint landmarks and occlusion repairs for SpriteCut character art. Use to build articulated rest rigs, registered cutout layers and deformation regions from prepared pixel views.
 ---
 
-# 방향별 파츠 분리와 횡스크롤 리그
+# Directional part separation and side-scrolling rigs
 
-직접 호출해도 [소비 프로젝트 실행·피드백 규칙](../spritecut/SKILL.md#소비-프로젝트에서-실행)을 적용한다. 스킬과 문서의 상대 링크는 등록된 정션이 가리키는 원본 스킬 폴더에서 연다.
+Apply the [consumer project and feedback rules](../spritecut/SKILL.md#run-in-the-consuming-project) when invoked directly. Resolve relative skill and documentation links from the source skill directory targeted by the registered junction.
 
-버전 관리 제작에서는 방향 셀이 속한 재료 버전에 파츠 마스크·관절·보완 그림·영향 영역을 연결한다. 보완 전후표와 시험 자세는 같은 버전의 프리뷰에 기록한다. 기존 재료를 수정할 때는 다음 재료 버전을 만들고, 동작 값만 고칠 때는 기존 재료를 가리키는 새 클립 버전을 쓴다. [버전별 보관 규칙](../../../docs/production-pilot.md#1-버전별-보관)
+For versioned production, link part masks, joints, repair artwork, and influence regions to the material revision containing their directional cells. Record before-and-after repair inventories and test poses in that revision’s previews. Make a new material revision when revising materials. For motion-only edits, make a new clip revision referencing the existing materials. [Revision storage rules](../../../docs/production-pilot.md#1-store-each-revision)
 
-횡스크롤 요청은 화면 오른쪽을 바라보는 전면 대각선 한 방향부터 완성한다. 원화, 마스크, 리그, 시트는 해당 게임 프로젝트에 둔다. 리그 파일에는 [강체 파츠 리그 규격](../../../docs/format.md#강체-파츠-리그-버전-1)을 적용한다.
+For a side-scroller, first complete one front three-quarter view facing screen right. Keep artwork, masks, rigs, and sheets in the game project. Use the [rigid part rig format](../../../docs/format.md#rigid-part-rig-version-1) for the rig file.
 
-## 여러 방향에서 같은 파츠 분리하기
+## Separate corresponding parts across views
 
-1. `views.json`과 방향별 픽셀 셀을 연다. 이번 동작에 필요한 파츠와 부모 관계를 정한다. 좌우는 캐릭터 자신을 기준으로 하고, 정면·후면에서 좌우가 바뀌는 것을 확인한다. 같은 부위에는 모든 방향에서 같은 ID를 쓴다. 장비나 머리카락이 실루엣에서 구분되는지는 방향마다 다시 본다.
-2. Codex가 셀을 확대해 보며 각 부위의 보이는 픽셀만 이진 마스크로 지정한다. 각 방향 셀에 피벗과 공통 기준점(예: 발목·뒤축·앞코)을 직접 찍는다. 완전히 가려진 부위는 `hidden`, 일부만 보이는 부위는 `partial`, 아직 판단하지 않은 부위는 `unreviewed`로 기록한다. 정지 자세에서 몸통과 함께 움직일 부위는 남겨 둔다.
-   - 상체 숙이기나 팔꿈치 굽힘을 쓸 인간형 캐릭터는 골반 → 가슴통 → 머리, 가슴통 → 좌우 상완 → 하완 → 손을 기본 사슬로 검토한다. 골반에는 허벅지를, 머리에는 포니테일 같은 부착물을 연결한다. 원화의 목선·옷깃, 허리띠·외장판, 소매 끝·손목선을 보고 각 방향에 관절점을 찍는다. 가슴통은 몸 전체를 숙이는 파츠이며, 가슴이나 옷감의 국소 모핑은 그 파츠 좌표의 변형 마스크로 따로 다룰 수 있다.
-   - 양발과 골반을 고정한 채 가슴통을 숙이고 팔꿈치·손목을 굽힌 시험 자세를 굽는다. 목·허리·팔꿈치 연결부에 생긴 틈, 앞뒤 팔의 가림 순서, 손과 포니테일이 부모 관절을 따라가는지를 원래 픽셀 크기와 확대 화면에서 확인한다.
-3. 등록 셀과 그 마스크로 [방향별 파츠 분할 규격](../../../docs/format.md#방향별-파츠-분할-버전-1)에 맞춰 매니페스트를 작성한다. `python -m spritecut parts MANIFEST NEW_DIR --views PREPARED/views.json`을 실행한다. `parts-grid.png`에서 방향별 실루엣, 장식의 소속, 좌우를 확인하고, `index.json`에서 재합성 차이와 대응 기준점을 확인한다. 재합성 픽셀 차이 0은 분리 과정의 보존 검사다. 방향 전환은 두 그림의 같은 관절을 맞춘 중간 각도에서도 살핀다.
-4. 가림 보완을 위해 `python -m spritecut parts-exposure NEW_DIR/index.json front_right right_arm REVIEW_DIR --angle 30`처럼 가동 각도를 시험한다. 후보 마스크와 포즈를 보고 몸통·옷처럼 이어질 부분을 고른다. 반대편 원화나 인접 방향을 참고해 원래 셀 크기의 별도 투명 RGBA 그림으로 필요한 곳만 그린다. 공백으로 남을 배경은 투명하게 유지한다. 같은 명령에 `--underpaint FILE`과 새 출력 폴더를 주어 보완한 포즈를 확인한다. 최종 리그의 `underpaint`에도 검수한 그림을 지정한다.
-5. **방향별 보완 파츠표를 만든다.** 원래 마스크는 관측된 픽셀의 기록으로 보관한다. 가려진 옷·외장·관절 단면은 주인의 셀 위치에 별도 RGBA PNG로 그린다. 인접 방향의 색·윤곽·관절점을 비교하고, 배경으로 보여야 할 여백은 투명하게 둔다. 완전히 가린 부위를 그릴 때는 피벗·가림 순서·대응점을 명시한 추정 파츠로 표시한다. `python -m spritecut parts-repair SPLIT/index.json REPAIRS.json NEW_DIR`를 실행한다. `parts-before-after.png`에서 관측·추가·완성 픽셀을 보고 `index.json`에서 원래 자세의 RGBA 차이를 확인한다. 움직임에 적용할 때는 원래 픽셀과 보완 채널을 같은 관절로 변형하고 현재 자세의 가림을 다시 평가한다. [가려진 파츠의 보완 원화](../../../docs/format.md#가려진-파츠의-보완-원화)
+1. Open `views.json` and the directional pixel cells. Decide which parts and parent relationships the motion needs. Use anatomical sides and check how their screen positions reverse between front and back. Use the same ID for the same part in all views. Check each view separately for equipment and hair distinguishable in the silhouette.
+2. Enlarge the cell and assign only each part’s visible pixels to its binary mask. Mark the pivot and common landmarks such as ankle, heel, and toe directly on each view. Record a fully occluded part as `hidden`, a partly visible one as `partial`, and an undecided one as `unreviewed`. Leave regions that should move with the torso on the body.
+   - For a humanoid that bends its torso or elbows, consider pelvis → chest → head and chest → left/right upper arm → forearm → hand as the basic chains. Attach thighs to the pelvis and accessories such as a ponytail to the head. Locate joints per view using the neckline, collar, belt, armor plates, cuffs, and wrists. The chest part drives torso lean. A local chest or clothing morph can use a separate deformation mask in chest coordinates.
+   - Bake a test pose with both feet and pelvis fixed, chest leaning, and elbows and wrists bent. At native size and enlarged, check neck, waist, and elbow seams, draw order of near and far arms, and whether hands and ponytail follow their parents.
+3. Use the registered cells and masks to write a [directional part manifest](../../../docs/format.md#directional-part-splitting-version-1). Run `python -m spritecut parts MANIFEST NEW_DIR --views PREPARED/views.json`. Inspect silhouettes, ornament ownership, and sides in `parts-grid.png`. Check reconstruction differences and corresponding landmarks in `index.json`. Zero differing pixels verifies preservation during splitting. Also inspect intermediate angles with corresponding joints aligned across views.
+4. Test the range of motion for occlusion repair, for example with `python -m spritecut parts-exposure NEW_DIR/index.json front_right right_arm REVIEW_DIR --angle 30`. Use the candidate mask and pose to identify surfaces such as torso and clothing that should continue underneath. Refer to opposite or neighboring views and paint only necessary areas into a separate transparent RGBA image at original cell size. Leave background gaps transparent. Rerun with `--underpaint FILE` and a new output directory to inspect the repaired pose. Set the final rig’s `underpaint` to the reviewed art.
+5. **Build a repaired parts inventory per view.** Keep original masks as the record of observed pixels. Draw hidden clothing, casing, and joint cross sections into separate RGBA PNGs at their owner’s cell position. Compare adjacent colors, outlines, and joints, leaving background gaps transparent. Mark a fully occluded part as inferred and specify its pivot, draw order, and corresponding landmarks. Run `python -m spritecut parts-repair SPLIT/index.json REPAIRS.json NEW_DIR`. Inspect observed, added, and completed pixels in `parts-before-after.png` and the rest-pose RGBA difference in `index.json`. In motion, transform observed and repair channels with the same joint and reevaluate occlusion in the current pose. [Occlusion repair artwork](../../../docs/format.md#repair-artwork-for-occluded-parts)
 
-표정용 재료는 방향별 중립 얼굴에 가까운 눈과 먼 눈을 등록한다. 눈을 비운 바탕과 앞 파츠에 가린 시험 자세를 검수한 뒤 눈매·셔터·발광 마스크를 인계한다. [방향별 얼굴과 재질](../../../docs/expressions-and-reactions.md#방향별-얼굴과-재질)
+For expressions, register the near and far eyes on each view’s neutral face. Review the cleared eye background and a test pose with foreground occlusion before handing off the eye shapes, shutters, and emission masks. [Directional faces and materials](../../../docs/expressions-and-reactions.md#directional-faces-and-materials)
 
-## 기준 리그와 변형 영역 인계
+## Hand off the rest rig and deformation regions
 
-팔을 들 때 소매가 몸통에서 끊겨 보이면 같은 포즈에서 상완의 보완 그림과 몸통의 관측 마스크를 각각 확대한다. 소매를 채워도 같은 셀 열이 비어 있으면 그 자리에 남은 반투명 외곽 픽셀의 소속을 확인한다. 팔을 따라갈 외곽을 옮길 때는 몸통 변형 가중치도 새 마스크에 맞춘다. 정지 자세의 RGBA 일치와 팔을 올리고 내리는 동안 어깨에서 팔꿈치까지 이어지는 윤곽을 모두 확인한다.
+If a raised sleeve separates from the torso, enlarge the upper-arm repair art and torso’s observed mask separately in the same pose. If the same cell column stays empty after filling the sleeve, check ownership of residual semitransparent outline pixels there. When moving an outline to follow the arm, update torso deformation weights to the new mask. Check rest RGBA equality and shoulder-to-elbow outline continuity as the arm rises and lowers.
 
-회전할 때 얼굴이 몸에서 떠 보이면 문제 자세에서 머리·머리카락·가슴을 따로 렌더해 목 접점과 뒤쪽 옷깃을 확인한다. 회전 각도를 줄여도 남는 빈 곳은 정지 원화에서 어느 파츠에 가려졌는지 확인하고, 뒷목과 옷깃을 따라 움직일 파츠의 보완 레이어에 그린다. 정지 재합성과 반대편 자세를 원본과 대조한다.
+If a turn makes the face appear detached, render head, hair, and chest separately in the problem pose and inspect the neck contact and rear collar. For gaps that survive a reduced turn angle, identify the occluding rest-pose part. Paint the back of the neck and collar on the repair layers of the parts they should follow. Compare the rest reconstruction and opposite pose with the source.
 
-빠르게 회전하는 파츠에서 밝은 점이 튀면 문제 프레임과 그 앞뒤 프레임을 원본 도트 배율로 확대한다. 같은 포즈·그리기 순서에서 의심되는 파츠의 보완층만 끈 결과와 전체 합성을 비교한다. 사라진 픽셀은 보완 그림의 노출 경계를, 남은 픽셀은 관측 그림의 밝은 무늬와 앞 파츠의 가림을 확인한다. 관측 그림을 고쳤으면 수정된 등록 셀에 대해 정지 재합성을 검증하고 이전 원화와의 의도한 차이도 따로 기록한다.
+If a bright speck flickers on a fast turn, enlarge the problem frame and its neighbors at the original pixel scale. Compare the full composite to the same pose and draw order with only the suspected repair layer disabled. For pixels that disappear, inspect the repair’s exposure boundary. For pixels that remain, inspect bright observed markings and foreground occlusion. After editing observed art, verify the rest reconstruction against the revised registered cell and record the intentional differences from the previous source separately.
 
-허리나 소매가 여러 자세에서 반복해 벌어지면 정지 셀에서 옷감이 양쪽 뼈에 걸쳐 칠해져 있는지 먼저 확인한다. 안감이 필요한 부분은 해당 관절 주변만 보완하고, 같은 깊이에서 연속으로 그리는 파츠를 부모 → 자식 순서로 묶는다. 골반에서 가슴으로 올라가는 허리는 `direction_y: "up"`, 어깨에서 손목으로 내려가는 소매는 `"down"`을 쓴다. 양 끝은 각 뼈를 따라가고 중간은 두 뼈의 움직임을 나눠 받도록 구간을 잡는다. 최대 굽힘과 회전 전환 자세에서 원래 여백과 앞뒤 파츠의 가림을 확인한다. [스킨 가중치 규격](../../../docs/format.md)
+If a waist or sleeve repeatedly opens across poses, check whether the rest-cell fabric spans both bones. Repair only the lining needed around the joint. Group parts drawn consecutively at the same depth in parent-to-child order. For a waist running from pelvis up to chest, use `direction_y: "up"`. For sleeves running from shoulder to wrist, use `"down"`. Set bands so each end follows its bone while the middle shares the motion. Check original gaps and foreground/background occlusion at maximum bend and rotation transitions. [Skinning weights](../../../docs/format.md)
 
-영향 영역은 주인 파츠의 등록 셀 좌표로 따로 작성한다. 모핑은 옷깃·리본처럼 고정할 경계와 최대 변위 영역을, 물리는 움직임을 구동할 부모·고정점·영향 가중치를 지정한다. 단단한 장식은 파츠 전체와 피벗으로 표현할 수 있다. 로봇의 외장처럼 강체만 필요한 부위에는 그 판단을 기록한다.
+Author influence regions separately in their owning part’s registered-cell coordinates. For morphing, specify fixed boundaries such as collars or ribbons and the region of maximum displacement. For physics, specify the driving parent, fixed anchors, and influence weights. Rigid accessories can use a whole part and pivot. Record when a region such as robot armor needs only rigid motion.
 
-손끝·뒤축·앞코는 눈으로 찍은 해부학적 기준점이다. 좌우 역할과 부모 사슬을 재료 묶음에 남긴다. 다리 스키닝은 무릎·발목 겹침을 시험하고, 보완 채널이 어느 파츠를 따라갈지와 그리기 깊이를 보존한다. 재료 경계의 세부 필드는 [리그·보완 규격](../../../docs/format.md)을 따른다.
+Mark fingertips, heels, and toes visually as anatomical landmarks. Keep the side roles and parent chains in the material bundle. Test knee and ankle overlap for skinned legs and preserve the owner and draw depth of each repair channel. See the [rig and repair formats](../../../docs/format.md) for material boundary fields.
 
-횡스크롤 포즈나 보행 시트까지 요청받으면 검수한 재료를 [애니메이션 제작](../spritecut-animate/SKILL.md)으로 넘겨 프레임·곡선·접지와 베이크를 이어 간다. 기존 단일 뷰 리그도 그 경로에서 실행할 수 있다.
+If the request includes side-scrolling poses or gait sheets, hand reviewed materials to [animation](../spritecut-animate/SKILL.md) for frames, curves, contacts, and baking. Existing single-view rigs can use that workflow too.

@@ -1,22 +1,22 @@
-# 표정과 행동 반응
+# Expressions and action reactions
 
-## 방향별 얼굴과 재질
+## Directional faces and materials
 
-1. 해당 방향의 승인된 중립 얼굴을 기준으로 삼는다. 얼굴 파츠 좌표에 가까운 눈과 먼 눈의 양 끝, 폭, 눈 사이 간격, 코·볼과의 위치 관계를 표시한다. 방향이 바뀌면 그 방향 원화에서 다시 찍는다. 눈을 감을 때도 눈꼬리가 볼의 곡면을 따르고 먼 눈에는 원근에 맞는 폭이 남아야 한다.
-2. 중립 얼굴을 보관하고 교체할 눈의 동공·테두리·하이라이트와 바깥의 반투명 잔선까지 걷어낸다. 주변 볼의 색·그림자·결을 이어 그린 후 눈을 비운 얼굴만 확대한다. 옛 눈의 둥근 테나 밝은 점이 사라지면 그 위에 눈꺼풀과 새 눈매를 그린다. 눈웃음은 양끝을 가늘게 하고 두 눈의 길이를 각 랜드마크에 맞춘다.
-3. 눈·눈꺼풀을 얼굴에 등록해 고개를 숙이거나 돌릴 때 같은 변환을 받게 한다. 머리카락·손·도구가 앞으로 지나가면 각 프레임의 그리기 순서와 앞 파츠의 알파로 눈과 발광을 가린다. 가리기 직전·최대 가림·다시 보이는 프레임을 나란히 놓고 눈이 이마로 미끄러지거나 도구 위에 남는지 본다. [파츠 보완과 가림](../.agents/skills/spritecut-rig/SKILL.md)
-4. 기계 눈은 렌즈 하우징의 외곽과 재질을 보존하고 안쪽 셔터의 개구부를 움직인다. 열린 부분에서만 렌즈가 빛나게 하고 닫힌 곳에는 셔터 표면의 노말을 적용한다. 천이나 외장에 그린 눈은 바탕 재질을 따른다. 세 시트의 프레임 사각형·피벗·포즈와 가림을 맞춘 뒤, 광원을 움직여 옛 동공의 노말 자국을 찾고 주변광을 낮춰 닫힌 셔터에서 빛이 새는지 확인한다.
+1. Start with the approved neutral face for the view. In face-part coordinates, mark the corners and widths of the near and far eyes, their spacing, and their positions relative to the nose and cheeks. Mark them again on each view’s artwork. When the eyes close, the corners should follow the cheek surface and the far eye should retain its foreshortened width.
+2. Save the neutral face. Remove the old pupil, outline, highlights, and faint semitransparent strokes around each eye to replace. Extend the cheek’s color, shading, and texture across the area, then inspect the blank face at high magnification. Once the old eye ring and bright pixels are gone, draw the lids and new eye shape. For smiling eyes, taper both ends and match each eye’s length to its landmarks.
+3. Register the eyes and lids to the face so they follow its transform as the head lowers or turns. When hair, a hand, or a tool passes in front, use frame draw order and foreground alpha to occlude the eyes and their emission. Compare frames just before occlusion, at maximum coverage, and on reappearance. Check for eyes sliding onto the forehead or showing through a tool. [Part repair and occlusion](../.agents/skills/spritecut-rig/SKILL.md)
+4. For mechanical eyes, preserve the lens housing’s outline and material and animate the inner shutter aperture. Emit light only where the lens is exposed. Use the shutter surface normal where it is closed. Eyes painted on fabric or armor follow the underlying material. Align frame rectangles, pivots, poses, and occlusion across all three sheets. Move the light to reveal old pupil impressions in the normals, then lower ambient light to check for leakage through closed shutters.
 
-## 소셜 모션과 공격 후 단발 반응
+## Social motions and one-shot reactions after attacks
 
-클립을 키잉하기 전에 **시선 대상 → 결과를 알아차리는 순간 → 강조 자세와 유지 시간 → 회복 자세**를 적는다. 인사라면 상대를 보고 고개를 숙였다가 눈을 접으며 돌아온다. 물건을 받는 동작이라면 물건으로 시선을 옮긴 뒤 손·고개가 따르고, 확정된 결과에 맞춰 눈과 자세가 달라진다. 장면 입장, 선택 미리보기, 성공, 이용 불가를 구분하고 해당 사건이 발생한 순간에 한 번 재생한다. 같은 상태를 다시 표시할 때 클립이 처음부터 반복되는지 확인한다.
+Before keying a clip, write down **the gaze target → when the character registers the outcome → the accent pose and its hold → the recovery pose**. For a greeting, look at the other character, bow, and soften the eyes on the return. When receiving an item, shift the gaze to it first, let the hand and head follow, and change the expression and pose when the result is confirmed. Distinguish scene entry, selection preview, success, and unavailable actions. Play the corresponding clip once when the event occurs and check for unintended restarts when displaying the same state again.
 
-기존 몬스터 클립은 먼저 행동 큐의 프레임과 시작 기준 시간을 확인한다. 공격 준비에서는 상대나 도구에 시선을 모으고 힘을 전달하는 기존 큐에서 눈매를 강조한다. 강화는 효과 큐에 맞춰 시선을 안정시키고, 피격은 충격 직후 눈을 감았다가 몸이 돌아오며 푼다. 사망은 셔터나 눈매가 가라앉은 마지막 자세를 유지한다. 표정만 수정한 전후에는 큐, 프레임 시간, 접지와 전환이 일치하는지 대조한다.
+For an existing monster clip, locate the action cue’s frame and time from clip start. During attack anticipation, focus the gaze on the opponent or tool and accent the eyes at the existing force cue. For a power-up, steady the gaze at the effect cue. For a hit, close the eyes just after impact and relax them as the body recovers. For death, hold the settled shutter or eye shape in the last pose. After an expression-only edit, compare cues, frame durations, contacts, and transitions against the previous version.
 
-공격 결과에 대한 놀람은 후속 단발 클립으로 저작한다. 소비 프로젝트에서 확정한 행동 결과로 강도를 한 번 고르고, 공격 회수와 얼굴을 가리는 전경 연출이 끝난 뒤 재생한다. 강도는 눈의 열림, 고개가 물러나는 폭, 회복 자세로 구별한다. 다음 입력이나 행동의 시각은 유지하고 피격·공격·사망이 시작되면 그 동작을 우선한다. 결과 조건과 강조 프레임은 해당 프로젝트의 제작 기록에 남긴다. [공격 클립 연결 검수](attack-motion.md)
+Author surprise at an attack outcome as a follow-up one-shot. Choose its intensity once from the result confirmed by the consuming project. Play it after attack recovery and any foreground effect obscuring the face. Distinguish intensities by eye opening, head recoil, and recovery pose. Preserve the timing of the next input or action and give a new hit, attack, or death animation priority. Record the outcome conditions and accent frames in the project’s production records. [Attack clip transitions](attack-motion.md)
 
-## 실제 속도와 얼굴 확대 검수
+## Review at playback speed and in a face close-up
 
-실제 장면에서 UI를 켜고 원래 프레임 시간으로 대기 → 동작 → 대기를 본다. 강조 자세에서 시선과 의도를 읽을 수 있는지, 사망은 마지막 자세를 유지하는지 확인한다. 거래 확정·취소·거절과 공격 결과별 경로를 재생해 단발 횟수와 다음 행동에 의한 중단을 확인한다. 피해로 반응을 고르는 프로젝트라면 전부 흡수된 결과도 비교한다.
+In the actual scene with the UI visible, play idle → action → idle at the original frame durations. Check whether gaze and intent read at the accent pose and whether death holds its last pose. Exercise transaction confirmation, cancellation, refusal, and each attack outcome to check one-shot counts and interruption by the next action. If damage determines the reaction, include a fully absorbed hit.
 
-같은 방향·자세의 중립, 이전 표정, 수정 표정을 같은 배율로 확대해 눈가의 잔선과 가림 경계를 살핀다. 밝은 장면과 어두운 장면의 실제 표시 크기로 돌아와 눈매와 손짓이 배경과 UI 사이에서 읽히는지 확인한다. 재현할 수 있도록 얼굴 재료 버전, 강조 프레임과 시간, 실제 속도 재생본과 같은 프레임의 얼굴 비교본을 함께 남긴다. [표시 크기와 실화면 선명도](authoring-workflow.md#캐릭터와-npc의-표시-크기와-선명도)
+Enlarge the neutral, previous, and revised expressions at the same scale, view, and pose to inspect residual strokes and occlusion edges. Return to actual display size in bright and dark scenes to see whether eye shapes and gestures read against the background and UI. Save the face material revision, accent frame and time, full-speed playback, and a matching-frame face comparison. [Character and NPC display size and clarity](authoring-workflow.md#character-and-npc-display-size-and-clarity)

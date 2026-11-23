@@ -1,55 +1,55 @@
-# 공격 클립 연결 검수
+# Review attack clip transitions
 
-손에 든 소품을 사용하는 단발 클립을 재생 순서대로 검수한다. 손바닥과 손잡이에 같은 부착점을 지정하고, 소품 끝에는 방향과 여백을 확인할 궤적을 등록한다. 팔이 몸 앞을 지날 때는 그리기 순서와 발광 가림을 실제 시트에서 확인한다. [손에 붙이는 소품 규격](format.md#손에-붙이는-소품)
+Review one-shot clips with handheld props in playback order. Mark corresponding attachment points on the palm and grip, and register a track at the prop tip to check orientation and clearance. When the arm crosses the body, inspect draw order and emission occlusion in the baked sheets. [Handheld props](format.md#handheld-props)
 
-## 몸통과 검을 든 팔의 표면 회전
+## Torso and sword-arm surface rotation
 
-어깨·팔꿈치·손목 두 점씩의 화면 좌표로는 마디의 길이 방향을 축으로 한 회전을 정할 수 없다. Blender 참고에서는 같은 시간의 본 회전행렬도 읽는다. 몸통의 방향 변화는 양쪽 어깨를 잇는 선의 수평 방위각으로 재고, 위팔의 축회전은 부모를 기준으로 한 본의 회전 변화에서 위팔 축을 중심으로 도는 성분을 분리해 잰다. 두 각도 모두 기준 프레임에서 0으로 맞추고 ±180° 경계를 넘어갈 때 연속성을 유지한다.
+The screen positions of the endpoints of an upper arm or forearm cannot determine rotation about its long axis. For a Blender reference, also read the bone rotation matrices at the same sample times. Measure torso turn from the horizontal azimuth of the line joining the shoulders. For upper-arm twist, isolate the component of the change in parent-relative bone rotation about the upper-arm axis. Zero both angles at the reference frame and unwrap them across ±180°.
 
-방향 원화를 고를 때는 기준 프레임 대비 회전량과 카메라에서 보이는 면의 각도를 따로 기록한다. 정면을 0°, 옆면을 90°, 등면을 180°로 두고 준비 자세·옆면을 통과하는 순간·최대 회전 자세를 원본 렌더와 맞춘다. 앞대각 원화가 이미 45°라면 투영기에 넘길 회전량은 ‘원하는 면의 각도 − 45°’다. 회수 때도 같은 대응으로 되돌아오는지 확인한다.
+When selecting directional art, record rotation relative to the reference frame separately from the angle of the surface facing the camera. Treat front as 0°, side as 90°, and back as 180°. Match the ready pose, side-on crossing, and maximum turn to the source render. If the front three-quarter artwork already shows 45°, pass the desired surface angle minus 45° to the projector. Check that recovery follows the same mapping in reverse.
 
-팔의 어느 면이 카메라에 보이는지는 각 마디의 본 좌표계로 카메라 방향을 옮기고 마디 축에 수직인 평면에 투영해 판단한다. 아래팔 자체의 축회전이 작아도 위팔과 함께 돌아가므로 아래팔에 보이는 면은 바뀔 수 있다. 축이 카메라를 정면으로 향해 투영 길이가 0에 가까운 프레임은 인접 자세와 원본 렌더로 확인한다.
+To identify the visible face of each arm segment, transform the camera direction into the bone’s local coordinates and project it onto the plane perpendicular to the segment axis. The forearm can show a different face as it turns with the upper arm, even with little twist of its own. When the axis points at the camera and the projection approaches zero, consult adjacent poses and the source render.
 
-손가락 관절이 있는 리그에서는 손목에서 중지 뿌리로 향하는 선과 검지·새끼손가락 뿌리를 잇는 선으로 손등의 법선을 구한다. 어느 쪽이 손등인지는 손의 좌우와 기준 자세에서 확인한다. 팔꿈치 안쪽은 팔꿈치에서 어깨로 향하는 벡터를 아래팔 축에 수직인 평면에 투영해 구한다. 팔이 거의 펴지면 이 벡터가 짧아지므로 양옆의 판독 가능한 자세 사이에서 회전각을 이어 준다. 손바닥과 손등의 무늬가 다르면 각 면의 픽셀을 따로 준비한다.
+For a rig with finger joints, derive the back-of-hand normal from the wrist-to-middle-knuckle line and the line joining the index and little-finger knuckles. Confirm its sign against hand laterality and the reference pose. Find the inside of the elbow by projecting the elbow-to-shoulder vector onto the plane perpendicular to the forearm. Near full extension, this vector becomes short. Interpolate the angle between readable poses on either side. Prepare separate palm and back artwork when their markings differ.
 
-방향별 픽셀 원화는 같은 마디의 피벗과 길이축에 맞춘 뒤 표면에 보이는 면을 바꾼다. 몸통 앞뒤로 팔이 넘어가는 구간에는 소매·장갑·소품의 가림 순서도 확인한다. 기존 공격의 표면만 수정할 때는 원본·기존·수정본의 동일 프레임을 확대해 가슴판 모서리와 장갑 옆면을 보고, 검끝·손잡이의 좌표 오차와 세 재질의 프레임 사각형·접지·표시 시간을 별도로 대조한다.
+Align directional pixel art to the same segment pivot and long axis before changing the visible surface. Check sleeve, glove, and prop occlusion as the arm crosses the torso. For a surface-only revision, enlarge matching source, previous, and revised frames to inspect the chest-plate edge and glove side. Independently compare tip and grip coordinate errors, frame rectangles in all three materials, contacts, and durations.
 
-### 참고·이전·수정본을 같은 박자로 보기
+### Compare reference, previous, and revised clips in sync
 
-`spritecut preview 수정본/clips.json 새검수폴더 --clip 클립명 --before 이전/clips.json --reference review-source.json`으로 왼쪽부터 참고·이전·수정본을 재생한다. 참고 JSON의 `source`에는 [외부 모션 입력](format.md#외부-모션-가져오기)과 같은 로컬 영상·GIF·시트 설정을 쓴다. Blender는 비교할 카메라에서 렌더한 영상이나 시트를 지정한다.
+Run `spritecut preview revised/clips.json new-review --clip clip_name --before previous/clips.json --reference review-source.json` to play reference, previous, and revised clips from left to right. The reference JSON’s `source` uses the same local video, GIF, or sheet settings as [external motion import](format.md#import-external-motion). For Blender, supply video or a sheet rendered from the comparison camera.
 
 ```json
 {"source": {"file": "reference.gif"}, "pivot": [48, 86], "scale": 0.75}
 ```
 
-`pivot`은 잘라낸 참고 프레임의 왼쪽 위에서 잰 접지 기준점, `scale`은 원본 1px가 대상 셀에서 차지하는 픽셀 수다. 크기가 같은 셀은 피벗을 생략하면 대상 피벗을 쓴다. 배율을 생략하면 참고 프레임이 대상 셀 안에 들어오는 균일 배율을 쓴다. 시작 자세나 접촉 시점을 맞추려면 참고 구간을 먼저 자른다. 세 영상 중 하나라도 다음 프레임으로 넘어갈 때 화면을 갱신한다. 단발 동작은 짧은 쪽의 마지막 자세를 유지하며, 반복 동작은 세 주기 길이를 맞춘다.
+`pivot` is the ground anchor measured from the cropped reference frame’s top left. `scale` gives the number of target-cell pixels per source pixel. Equal-sized cells default to the target pivot. Omitting scale fits the reference uniformly within the target cell. Trim the reference first to align a start pose or contact. The display updates whenever any of the three clips advances. For one-shots, the shorter clip holds its final pose. For loops, the comparison aligns the three cycle lengths.
 
-## 클립 준비
+## Prepare the clips
 
-제작 루트에서 선택한 재료와 각 클립의 동작 레시피로 `animate`와 `bake`를 실행한다. 위로 휘두르는 동작에 셀 여백이 필요하면 `animate --top-padding`으로 추가한다. 자세를 바꿀 때는 부모 버전의 착지 시각, 골반과 목의 기울기, 소품 끝의 궤적을 대조한다.
+Run `animate` and `bake` from the production root with the selected materials and each clip’s motion recipe. For an upward swing that needs clearance, add space with `animate --top-padding`. When changing poses, compare the parent revision’s landing time, pelvis and neck tilt, and prop-tip path.
 
-## 여러 모션 이어 보기
+## Play several motions in sequence
 
-`attack-review`에 실제 재생할 순서로 제작 버전 폴더를 넘긴다. 각 폴더의 `revision.json`에서 `clip`, `id`, `sheets`(베이크된 clips.json), `tracks`(등록 셀의 궤적)를 읽는다. 정수 픽셀 이동으로 피벗을 정렬할 수 있는 제자리 단발 클립을 사용한다. 검끝·손잡이·손바닥 트랙명이 다른 캐릭터는 `--tip`, `--grip`, `--palm`으로 지정한다.
+Pass production revision directories to `attack-review` in playback order. It reads `clip`, `id`, `sheets` (the baked clips.json), and `tracks` (trajectories in the registered cell) from each directory’s `revision.json`. Use in-place one-shots whose pivots align by integer-pixel translation. Override tip, grip, or palm track names with `--tip`, `--grip`, and `--palm`.
 
 ```powershell
 python -m spritecut attack-review reviews/attacks-new motions/swing/v001 motions/recover/v001
 ```
 
-위 명령의 두 경로에는 검수할 클립 버전을 지정한다. 출력 폴더의 `index.json`에서 `playback`을 열면 같은 지면선에서 지정한 동작이 차례로 재생된다. 각 클립의 마지막 홀드도 원래 길이로 표시한다.
+Replace the two paths above with the clip revisions to review. Open the `playback` file listed in the output directory’s `index.json` to see the sequence on one ground line. Each clip’s final hold plays at its original duration.
 
-- `transitions[].changed_pixels`는 앞 클립 마지막 프레임과 다음 클립 첫 프레임을 피벗에 맞춘 뒤 RGBA 값이 다른 픽셀 수를 재질별로 센다. 같은 자세에서 이어지도록 만든 경계는 세 맵에서 각각 0인지 확인한다.
-- `clips[].max_grip_error_px`는 매 프레임 손바닥과 손잡이의 화면 좌표 간 거리 중 최댓값이다. `landmarks`에는 검끝·손잡이·손바닥·골반·목(`head` 피벗)의 이동 범위, 경로 길이와 최고 속도를 기록한다. 특정 구간의 상승량은 원본 `tracks.json`의 두 프레임 시작 좌표로 확인한다.
-- `contacts`는 접지가 바뀐 프레임의 시작 시각이다. `foot_contacts`는 등록된 `left_foot`·`right_foot` 트랙별로 각 연속 접지 구간의 시작·종료 시각, 첫 프레임 대비 발 위치, 접지 시작 위치에서 가장 멀어진 거리를 보여 준다. 실제 밑창의 가림과 검날의 여백은 컬러 시트 및 프리뷰에서 확인한다.
+- `transitions[].changed_pixels` counts pixels with different RGBA values per material after aligning the outgoing last frame and incoming first frame by pivot. For a boundary designed to share a pose, check for zero in each map.
+- `clips[].max_grip_error_px` is the maximum screen-space distance between palm and grip across frames. `landmarks` records the range, path length, and peak speed of the tip, grip, palm, pelvis, and neck (the `head` pivot). To measure rise over a specific interval, compare the frame-start coordinates in the original `tracks.json`.
+- `contacts` gives the start times of frames where contact changes. For each registered `left_foot` or `right_foot` track, `foot_contacts` lists each continuous contact interval’s start and end, foot position relative to the first frame, and maximum distance from its position at contact onset. Check sole occlusion and blade clearance in the color sheet and preview.
 
-검과 방패를 함께 쓰면 대시 전후에 상대가 화면의 어느 쪽에 있는지 먼저 확인한다. 준비 자세에서는 검을 뒤로 당길 수 있다. 검이 상대 쪽을 통과하는 프레임에는 시선, 방패 테두리의 보이는 면, 검을 쥔 손에서 검끝까지의 선을 한 화면에서 본다. 검끝이 반대편으로 넘어갈 때 얼굴과 발까지 갑자기 뒤집히는지도 확인한다.
+For sword-and-shield clips, establish which side of the screen the opponent occupies before and after the dash. The sword may draw back during anticipation. In the frame where it passes toward the opponent, inspect gaze, the visible face of the shield rim, and the line from the gripping hand to the tip together. Check for an abrupt flip of the face or feet as the tip crosses over.
 
-제자리에서 이어 베는 구간은 원본에서 밑창이 떨어지는 순간을 찾아 발별로 기록한다. 붙어 있는 발은 무릎과 골반이 움직여도 뒤꿈치와 앞코가 같은 바닥점에 남아야 한다. 이동이 있는 클립은 각 점의 셀 좌표에 누적 월드 변위를 더해 접지 시작점과 비교한다. 다음 타격이 시작될 때도 같은 접지가 이어지면 클립 경계를 넘겨 검사한다.
+For consecutive in-place slashes, record when each sole leaves the ground in the source. The heel and toe of a planted foot should stay on the same ground points while the knee and pelvis move. For traveling clips, add cumulative world displacement to each point’s cell coordinates and compare with the contact start. Extend the check across a clip boundary if contact continues into the next strike.
 
-## 베기의 프레임별 노출 시간과 잔상
+## Slash frame durations and trails
 
-기준 클립의 프레임 수·그림·피벗을 유지하고, 지지발이 자리를 잡은 준비 자세와 칼끝이 통과한 뒤의 끝 자세를 고른다. 준비 자세의 노출을 가장 길게, 끝 자세는 그보다 짧게 늘린다. 전체 공격 시간을 유지할 때는 회수 구간에서 시간을 나눈다. 상하 베기는 검끝의 최고점·최저점 및 앞발 접지를 기준으로 해당 프레임을 다시 고른다.
+Keep the reference frame count, artwork, and pivot. Select the ready pose with its support foot planted and the finishing pose after the tip passes. Give the ready pose the longest exposure and extend the finish by a smaller amount. To preserve total attack time, redistribute time from recovery. For rising or falling slashes, reselect these frames using tip extrema and lead-foot contact.
 
-칼끝 트랙에서 빠르게 통과하는 연속 두 장을 골라 이전 칼끝에서 현재 칼끝까지 가는 가는 호를 그린다. 둘째 장은 꼬리를 끊고 불투명도와 발광을 줄인다. 세 재질의 셀·피벗과 효과를 넣은 프레임 번호를 대조한다. 시간만 바꾼 버전은 세 시트가 기준본과 동일한지도 확인한다.
+Select two consecutive fast-moving frames from the tip track and draw a thin arc from the previous tip position to the current one. Shorten the tail on the second frame and reduce opacity and emission. Compare cell, pivot, and effect frame numbers across all three materials. For timing-only revisions, verify that the sheets match the baseline.
 
-실제 게임의 재생 시간을 사용해 같은 시작 시각에서 비교한다. 고정 물리 틱 사이에 짧은 프레임이 건너뛰는지, 명중 정지와 콤보 전환 후에도 의도한 포즈와 잔상이 보이는지 확인한다. 채택한 클립의 시간표는 동작 레시피와 납품 메타데이터에 함께 기록하고 소비 화면에서 그 시간표를 읽는다.
+Compare from the same starting time using actual game playback timing. Check whether short frames fall between fixed physics ticks and whether intended poses and trails remain visible after hit stop and combo transitions. Record the adopted timetable in the motion recipe and delivery metadata and use it for playback in the consuming scene.

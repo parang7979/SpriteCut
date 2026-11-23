@@ -1,17 +1,18 @@
-# SpriteCut 개발
+# SpriteCut development
 
-이 저장소에서 독립 CLI, 엔진 공용 출력 계약, 공용 제작 스킬을 유지보수한다. 사용자 스킬 등록은 `.agents/skills/` 원본을 가리킨다. 게임 캐릭터 원화·마스크·포즈·시트·프리뷰·게임 씬과 엔진 재생 코드는 소비 저장소에 둔다. 기본 설치와 예제가 이웃 체크아웃 없이 동작해야 한다.
+This repository maintains the standalone CLI, the engine-independent output format, and the shared production skills. User skill registrations point to the sources in `.agents/skills/`. Keep game character artwork, masks, poses, sheets, previews, game scenes, and engine playback code in the consuming repository. The default installation and examples must work without a neighboring checkout.
 
-- 포즈 저작 데이터와 최종 시트의 좌표는 왼쪽 위 원점, 픽셀 단위를 쓴다. 피벗, 프레임 시간, 접지, 주기당 전진량을 출력에 보존한다.
-- 재질 처리 수정 시 반투명 경계, 앞 파츠에 가려지는 뒤 파츠의 발광, 노말 방향을 함께 확인한다. 세 시트의 프레임 사각형은 동일하다.
-- 변경 후 `python -m unittest discover -s tests`와 `python -m tools.check_bake 새출력폴더`를 실행한다. 포맷 변경은 `docs/format.md` 및 소비 경로와 함께 검토한다.
-- 캐릭터의 새 동작은 등록된 파츠와 본으로 키잉한다. 시작·중간·끝 참고 포즈는 소비 프로젝트의 기존 픽셀 자료를 먼저 사용하고, 부족한 구간만 같은 캐릭터의 픽셀 원본으로 보완한다. 동작 저작과 완성된 클립 사이의 연결은 애니메이션 스킬의 적용 범위를 따른다.
-- 도구를 사용해 에셋을 만드는 요청은 `.agents/skills/spritecut/SKILL.md`를 따른다. 새 릴리스로 소비 프로젝트를 갱신할 때 소스 리비전과 재생성할 시트를 기록한다.
-- 소비 프로젝트에서 확인한 공용 결함이나 재사용 가능한 제작 피드백은 이 저장소의 관련 스킬·문서·도구에 반영하고 검증한 뒤 커밋한다. 변경의 영향을 받는 결과물은 해당 프로젝트에서 확인한다. 공용 문서와 스킬에는 재사용할 계산·판단 기준을 기록하고, 게임 이름·자산 경로·채택 이력·캐릭터별 측정값은 해당 프로젝트의 제작 기록에 둔다.
+- Write new and updated repository documentation in English by default. This includes the README, contributor instructions, technical guides, examples in documentation, and shared skill instructions and descriptions.
+- Use pixel coordinates with the origin at the top left for authored poses and final sheets. Preserve pivots, frame durations, ground contacts, and travel per cycle in the output.
+- When changing material processing, check semitransparent edges, emission from rear parts occluded by foreground parts, and normal directions together. All three sheets must use identical frame rectangles.
+- After changes, run `python -m unittest discover -s tests` and `python -m tools.check_bake <new-output-directory>`. Review format changes alongside `docs/format.md` and the code that consumes the output.
+- Key new character motions with registered parts and bones. Use existing pixel art from the consuming project for the start, middle, and end reference poses. Fill gaps with pixel art of the same character. Follow the animation skill’s scope for motion authoring and for transitions between finished clips.
+- For asset creation requests, follow `.agents/skills/spritecut/SKILL.md`. When updating a consuming project to a new release, record the source revision and the sheets to regenerate.
+- When a consuming project reveals a shared defect or reusable production technique, update the relevant skills, documentation, or tools here, verify the change, and commit it. Check affected assets in the consuming project. Document reusable calculations and decision criteria here. Keep game names, asset paths, adoption history, and character-specific measurements in that project’s production records.
 
-## 작업 단위별 커밋
+## Commits by unit of work
 
-- 독립적으로 검증할 수 있는 변경 하나를 한 작업 단위로 삼는다. 예를 들어 새 모션 옵션의 구현·회귀 테스트·사용 문서는 한 커밋에 담고, 별개의 버그 수정은 따로 커밋한다.
-- 각 단위의 검증이 끝나면 다음 작업을 시작하기 전에 로컬 커밋을 만든다. 여러 저장소에 걸친 작업은 저장소별로 커밋한다.
-- 문서·프로젝트 스킬·도구·테스트와 관련 설정 중 이번 작업의 변경만 스테이징한다. 같은 파일에 다른 작업이 섞여 있으면 해당 변경 부분만 선택한다. `git diff --cached --name-status`와 `git diff --cached`로 대상과 내용을 확인한다.
-- 원화·결과 시트·프리뷰·`examples/`는 로컬에 보관한다. 결과물만 생성한 작업은 빈 커밋 없이 산출물 경로를 보고한다. 커밋한 작업은 완료 보고에 짧은 해시와 변경 요약을 남긴다.
+- Treat each independently verifiable change as one unit. For example, commit a new motion option with its implementation, regression tests, and usage documentation. Commit an unrelated bug fix separately.
+- Verify and commit each unit locally before starting the next. Commit work spanning multiple repositories separately in each repository.
+- Stage only the documentation, project skills, tools, tests, and related configuration changed for the current task. If a file contains unrelated edits, stage only the relevant hunks. Review both `git diff --cached --name-status` and `git diff --cached`.
+- Keep source artwork, generated sheets, previews, and `examples/` local. For output-only work, report the artifact paths and skip the empty commit. For committed work, report the short hash and a summary.

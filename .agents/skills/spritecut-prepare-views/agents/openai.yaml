@@ -1,4 +1,4 @@
 interface:
-  display_name: "SpriteCut 방향 원화 준비"
-  short_description: "캐릭터 원화의 누락 방향을 채우고 비율을 검수해 5방향 픽셀 시트를 준비합니다."
-  default_prompt: "$spritecut-prepare-views 로 이 원화를 64×64 셀의 5방향 컷아웃 입력 시트로 준비해 줘."
+  display_name: "SpriteCut Directional Artwork"
+  short_description: "Fill missing views, check proportions, and prepare a five-view pixel sheet."
+  default_prompt: "$spritecut-prepare-views Prepare this artwork as a five-view cutout input sheet with 64×64 cells."

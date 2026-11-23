@@ -1,54 +1,54 @@
-# 원화에서 시트까지의 제작 흐름
+# From artwork to sprite sheets
 
-방향별 셀과 관절을 한 번 등록하면 같은 재료로 대기·걷기·달리기 등 여러 클립을 만들 수 있다. [원본과 버전 기록](production-pilot.md) · [보행 검수](locomotion-review.md)
+Once you register the directional cells and joints, you can use the same materials for idle, walk, run, and other clips. [Sources and revision records](production-pilot.md) · [Gait review](locomotion-review.md)
 
-## 전체 제작 흐름
+## Production workflow
 
-신규 캐릭터는 그림의 방향과 비율부터 맞춘다. 이미 준비된 캐릭터에 새 동작을 요청하면 제작 기준표부터 읽는다. 아래 화살표 중 되돌아가는 경로는 검수에서 문제가 발견됐을 때 **어떤 데이터를 다시 저작해야 하는지** 나타낸다.
+For a new character, first align the artwork’s views and proportions. For a new motion on a prepared character, start with its selection record. The return arrows show **which data to revise** when review uncovers a problem.
 
 ```mermaid
 flowchart TD
-    U["사용자 · 원화 또는 캐릭터 이름, 방향, 동작 요청"] --> S["spritecut · 시작 단계와 유지할 조건 결정"]
-    S -->|새 원화| V["spritecut-prepare → spritecut-prepare-views · 방향 판독, 누락 원화 생성"]
-    V --> P["views inspect / prepare · 발선과 비율 겹침, 도트화, 방향 셀 등록"]
-    P --> M["spritecut-rig · 해부학적 좌우, 파츠 마스크, 관절과 그리기 순서 지정"]
-    M --> E["parts / parts-exposure · 파츠 분할과 시험 자세에서 드러나는 면 표시"]
-    E --> R["스킬이 보완 그림과 모핑·후행 영역 저작 · parts-repair로 재합성"]
-    R --> Q{"기본 자세와 가동 자세 검수"}
-    Q -->|방향이나 비율| V
-    Q -->|관절이나 가림| M
-    Q -->|통과| C["버전이 고정된 character.json과 보완 파츠"]
-    S -->|기존 캐릭터| H["selection.json · 채택본 또는 검수본 찾기"]
+    U["User · artwork or character name, view, and requested motion"] --> S["spritecut · select the starting stage and constraints to preserve"]
+    S -->|New artwork| V["spritecut-prepare → spritecut-prepare-views · identify views and generate missing art"]
+    V --> P["views inspect / prepare · overlay foot lines and proportions, pixelate, and register view cells"]
+    P --> M["spritecut-rig · assign anatomical sides, part masks, joints, and draw order"]
+    M --> E["parts / parts-exposure · split the parts and show surfaces exposed in test poses"]
+    E --> R["Author repair art, morph regions, and follow-through regions · recomposite with parts-repair"]
+    R --> Q{"Review rest and articulated poses"}
+    Q -->|View or proportions| V
+    Q -->|Joint or occlusion| M
+    Q -->|Pass| C["Versioned character.json and repaired parts"]
+    S -->|Existing character| H["selection.json · find the adopted or review revision"]
     H --> C
-    C --> A["spritecut-animate / motion-start · 작업 버전 확보, 레시피 저작"]
-    A -->|대기·보행·달리기 등 반복 동작| K["animate · 움직임 요소 조합"]
-    A -->|단발 동작| J["rig · 방향별 마스크와 키 포즈, 프레임 시간 저작"]
-    K --> B["bake · 같은 프레임 사각형으로 세 재질 시트 생성"]
+    C --> A["spritecut-animate / motion-start · reserve a working revision and author the recipe"]
+    A -->|Idle, walk, run, or other loop| K["animate · combine motion components"]
+    A -->|One-shot| J["rig · author directional masks, pose keys, and frame durations"]
+    K --> B["bake · render three material sheets with matching frame rectangles"]
     J --> B
-    B --> T{"실제 속도 전신 비교 · 필요한 관절과 접지만 확대"}
-    T -->|타이밍이나 가동 범위| A
-    T -->|파츠 경계나 피벗| M
-    T -->|검수 통과| D["시트 3종과 clips.json 납품 · 사용자 채택 시 기준표 갱신"]
+    B --> T{"Compare the whole body at full speed and enlarge joints or contacts as needed"}
+    T -->|Timing or range of motion| A
+    T -->|Part boundary or pivot| M
+    T -->|Pass| D["Deliver three sheets and clips.json · update the selection record on user adoption"]
 ```
 
-**스킬은 그림을 해석하고 Python은 그 결정을 재현한다.** 예를 들어 팔을 들어 올렸을 때 도구는 새로 드러난 픽셀을 표시한다. 그 자리에 몸통을 이어 그릴지, 팔과 허리 사이의 배경을 투명하게 둘지는 스킬이 원화와 인접 방향을 보고 정한다. 모핑 마스크에는 움직일 영역과 고정 경계를, 포니테일 같은 사슬에는 뿌리·중간·끝을 지정한다. Python은 이를 같은 관절·프레임 시간으로 평가한다. 시트와 함께 전달하는 `clips.json`에는 좌상단 원점의 프레임 사각형, 피벗, 프레임 시간, 접지와 주기당 전진량이 들어간다. [스킬별 책임](production-pipeline.md) · [입출력 규격](format.md)
+**The skills interpret the artwork. Python reproduces the decisions.** For example, when an arm lifts, the tool highlights newly exposed pixels. The skill uses the source and neighboring views to decide where to continue the torso and where to leave transparent background between the arm and waist. Mark moving regions and pinned edges in morph masks, and identify root, middle, and tip in chains such as ponytails. Python evaluates them with the same joints and frame timing. The accompanying `clips.json` records frame rectangles measured from the top left, pivots, durations, contacts, and travel per cycle. [Skill responsibilities](production-pipeline.md) · [Input and output format](format.md)
 
-## 캐릭터와 NPC의 표시 크기와 선명도
+## Character and NPC display size and clarity
 
-1. **장면에서 크기를 정한다.** 기준 캐릭터와 같은 바닥선에 놓고 몸과 장비가 차지할 너비·높이를 정한다. 실루엣 크기와 투명 여백을 포함한 셀 크기를 따로 기록한다. 발 사이의 지면 기준점을 셀 왼쪽 위에서 잰 피벗으로 기록하고, 대기와 가장 크게 뻗는 자세를 번갈아 놓아 접지와 여백을 확인한다. NPC는 상점이나 대화처럼 실제 등장하는 장면의 배율을 쓴다.
-2. **최대 표시 크기에서 역산해 굽는다.** 논리 셀의 각 변에 최종 화면까지의 최대 표시 배율을 곱해 올림한 값이 필요한 최소 텍셀 수다. 원화의 비율을 유지하는 베이크 배율을 골라 축소 전 원화 파츠와 등록 포즈에서 컬러·노말·이미시브를 다시 굽는다. 작은 완성 시트를 확대하면 얼굴과 도구에 필요한 세부가 이미 소실돼 있다. 피벗에도 같은 베이크 배율과 추가 여백의 오프셋을 적용하고, 엔진에서 의도한 표시 크기와 지면 위치로 되돌린다. [시트별 피벗 정렬](format.md#크기가-다른-모션의-피벗-정렬)
-3. **엔진 캡처를 픽셀 1:1로 비교한다.** 목표 창 크기와 지원하는 작은 창에서 대기와 각 클립의 강조 자세를 캡처한다. 같은 장면이면 기준 캐릭터를 함께 찍고, 다른 장면의 NPC는 각자 실제 표시 크기로 찍은 캡처를 리샘플링 없이 나란히 둔다. 얼굴 윤곽과 눈, 관절 이음새, 손과 주요 도구의 경계를 본다. 원래 속도로도 재생해 얇은 선의 깜빡임과 발광 번짐을 확인한다.
-4. **흐림이 생긴 단계를 찾는다.** 같은 자세의 원화 파츠, 베이크한 컬러 셀, 엔진 캡처를 차례로 대조한다. 시트에서 이미 경계가 뭉쳤으면 원화의 유효 해상도와 선 두께를 확인하고 필요한 경계만 복원해 해당 파츠를 쓰는 클립을 다시 굽는다. 밝거나 어두운 테는 알파 경계의 RGB가 인접한 불투명 색과 이어지는지 본다. 엔진에서만 흐리면 같은 시트·배치·조명·필터에서 해당 컬러 시트의 밉맵 유무를 비교한다. 한 번에 한 조건을 바꾸고 같은 자세의 전후 캡처를 남긴다. 최종 재생에서 표시 크기, 피벗, 실루엣 알파, 프레임 시간과 세 재질의 정렬을 대조한다.
+1. **Set the size in the scene.** Place the character on the same ground line as a reference character and set the width and height of the body and equipment. Record the silhouette dimensions separately from the cell dimensions including transparent margins. Record the ground anchor between the feet as a pivot measured from the cell’s top left. Alternate between idle and the widest-reaching pose to check contact and clearance. For NPCs, use the actual shop or dialogue scene scale.
+2. **Work back from the largest display size.** Multiply each logical cell dimension by the maximum scale to the final screen and round up to get the minimum texel count on that axis. Choose a uniform bake scale and rebake color, normal, and emission from the original parts and registered poses before downsampling. Enlarging a small finished sheet cannot recover missing face or tool detail. Apply the same scale and padding offset to the pivot, then restore the intended display size and ground position in the engine. [Pivot alignment across sheet sizes](format.md#align-pivots-across-different-cell-sizes)
+3. **Compare engine captures pixel for pixel.** Capture idle and each clip’s accent pose at the target window size and at a supported smaller size. Include the reference character when both appear in the same scene. For NPCs from different scenes, place captures at their actual display sizes side by side without resampling. Inspect face outlines, eyes, joint seams, and the boundaries between hands and key tools. Play at full speed to check thin lines for flicker and emission for bleeding.
+4. **Locate the stage that introduced blur.** Compare the source parts, baked color cell, and engine capture in the same pose. If edges have already merged on the sheet, check effective source resolution and stroke width, restore the affected boundaries, and rebake clips using those parts. For bright or dark halos, check whether RGB at the alpha edge continues the neighboring opaque color. If blur appears only in the engine, compare the color sheet with and without mipmaps at the same placement, lighting, and filter settings. Change one condition at a time and keep matching before-and-after captures. In final playback, compare display size, pivot, silhouette alpha, frame timing, and alignment across all three materials.
 
-## 실제 자세에서 확인할 점
+## Checks in articulated poses
 
-- 팔을 들기 전후에 정지 자세에서 가려졌던 몸통과 관절 경계를 비교한다. 원화를 정확히 재합성하는 마스크도 팔이 움직일 때 빈틈을 드러낼 수 있다.
-- 발볼을 수정했다면 같은 보폭과 주기로 부모 버전을 재생하고 뒤축·앞코의 접지 표식이 바뀌는 순간을 실제 밑창 윤곽과 비교한다.
-- 달리기의 체공 프레임에서는 접지 목록과 함께 지면과 실루엣 사이에 남는 투명 픽셀 행을 확인한다. [걷기·달리기 검수 절차](locomotion-review.md)
+- Compare the hidden torso and joint edges before and after raising the arm. A mask that reconstructs the rest pose exactly can still expose a gap in motion.
+- After changing the forefoot, play the parent revision at the same stride and period. Compare heel and toe contact-marker changes with the actual sole outline.
+- In airborne run frames, inspect the contact list and count the clear pixel rows between the ground and the silhouette. [Walk and run review](locomotion-review.md)
 
-## 독립 이벤트·환경 소품의 대기 모션
+## Idle motion for standalone event and environment props
 
-1. 실제 장면에 투명 정지 원화를 배치해 표시 크기와 바닥선을 맞춘다. 구조나 재질에서 한 주기에 보여 줄 동작을 고른다. 경첩 달린 뚜껑은 축을 중심으로 들렸다 내려앉고, 매달린 표찰은 매듭을 중심으로 흔들림이 잦아든다. 고정할 몸체와 각 가동부의 부착점을 원화에 표시한다.
-2. 움직이는 부위만 마스킹하고 함께 고정되는 부분은 한 바탕에 둔다. 가동부를 최대 변위까지 옮겨 새로 드러나는 뒷면을 확인한다. 가려졌던 표면은 그 표면을 가진 파츠에 복원하고 외부 여백은 투명하게 둔다. 정지 자세로 재조립해 원화와 겹쳐 보고 최대 변위에서 구멍이나 이중 윤곽이 생기는지 본다. [가려진 파츠의 보완 원화](format.md#가려진-파츠의-보완-원화)
-3. 프레임마다 같은 바닥 피벗에 몸체를 고정하고, 가동부는 자체 부착점에서 움직인다. 움직임이 시작되고 가장 멀리 갔다가 가라앉는 자세를 키로 잡는다. 정착한 원래 자세에 잠시 머무는 시간을 둔 뒤 다음 주기를 시작한다. 아틀라스와 포즈를 [베이크 레시피](format.md#베이크-레시피)로 저장하고 시트와 `clips.json`을 함께 굽는다.
-4. 장면 안에서 원래 속도로 여러 주기를 본다. 마지막 쉼에서 첫 움직임으로 넘어갈 때 피벗이 튀거나 가동부가 갑자기 멈추는지 확인한다. 목표 창과 작은 창에서 캐릭터와의 크기·바닥선, 앞뒤 가림을 보고 대사와 선택지를 띄워 읽는 동안 소품이 글자나 선택 표시를 가리는지 확인한다. 정지 원화·보완 파츠·레시피와 장면 재생본을 소품의 제작 기록에 연결한다.
+1. Place the transparent still artwork in the scene to set display size and ground line. Choose a cycle that fits the structure and material. A hinged lid rises about its axis and settles back. A hanging tag swings about its knot and gradually comes to rest. Mark the stationary body and each moving part’s attachment point on the artwork.
+2. Mask the moving regions and keep parts that stay fixed together on one base. Move each part to its maximum displacement and inspect the newly exposed surface. Restore hidden pixels on the part that owns the surface and leave outside margins transparent. Reassemble the rest pose and overlay it on the source. Check for holes and doubled outlines at maximum displacement. [Repair artwork for occluded parts](format.md#repair-artwork-for-occluded-parts)
+3. Anchor the body to the same ground pivot in every frame and move each articulated part about its own attachment point. Key the onset, maximum travel, and settling poses. Hold the original settled pose briefly before starting the next cycle. Save the atlas and poses as a [bake recipe](format.md#bake-recipe) and bake the sheets with `clips.json`.
+4. Play several cycles in the scene at full speed. Watch for pivot jumps or an abrupt stop between the final rest and first movement. At the target and smaller window sizes, compare scale, ground line, and occlusion against the character. Show dialogue and choices to check whether the prop obscures text or the selection indicator while reading. Link the still artwork, repaired parts, recipe, and in-scene playback in the prop’s production record.

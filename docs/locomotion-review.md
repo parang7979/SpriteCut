@@ -1,50 +1,50 @@
-# 앞대각 걷기·달리기 제작과 검수
+# Author and review front three-quarter walks and runs
 
-적용 범위는 준비된 캐릭터의 `front_right` 걷기와 달리기다. Codex는 원화의 해부학적 좌우, 사용자가 본 순간, 보호할 동작을 식별하고 레시피를 선택한다. Python은 관절 변환·접지·발볼·후행을 계산하고 같은 조건에서 시트와 검수 결과를 재현한다. 오른발은 캐릭터 자신의 오른발이다.
+This guide covers `front_right` walk and run clips for a prepared character. Codex identifies anatomical left and right, the moment the user noticed, and the motion to preserve, then selects a recipe. Python calculates joint transforms, contacts, forefoot movement, and follow-through and reproduces the sheets and review outputs under the same conditions. The right foot means the character’s own right foot.
 
-## 원화에서 첫 동작까지
+## From source artwork to the first motion
 
-1. 원본과 제공 방향을 보관한다. 방향 스킬로 필요한 원화를 보충한 뒤 등록한 발선과 몸 높이를 겹쳐 확인하고 도트화한다. 횡스크롤용 앞대각 한 방향부터 시작할 수 있다.
-2. 리깅 스킬에서 방향별 파츠 소속 마스크, 가림 순서, 관절점과 보완할 그림을 지정한다. 도구로 파츠를 분리하고, 팔 들기·허리 굽히기에서 드러나는 면을 확인한다. 정지 자세 재합성, 가동 시의 가림, 보조 변형을 각각 본다. 머리카락에는 뿌리 고정과 사슬·모핑 영역, 옷에는 움직일 영역과 고정 경계를 기록한다. [재료와 동작 사이의 인계](production-pipeline.md#3-재료와-동작-사이의-인계)
-3. 등록된 `character.json`과 부모 클립의 `motion.json`을 선택한다. `animate`로 포즈와 궤적을 만들고 `bake`로 색·노말·이미시브를 같은 프레임 사각형에 굽는다. 수정은 새 클립 버전에, 검수만 추가하면 새 프리뷰 폴더에 둔다. 정지 자세부터 어긋난 손 가림이나 발목 피벗은 재료 버전에서 고친다. [버전 보관 규칙](production-pilot.md#1-버전별-보관)
+1. Keep the originals and all supplied views. Use the views skill to fill missing artwork, overlay the registered ground lines and body heights, then pixelate. For a side-scroller, you can start with one front three-quarter view.
+2. Use the rigging skill to assign part ownership masks, occlusion order, joint landmarks, and repair art for each view. Split the parts and inspect surfaces exposed by raising an arm or bending the waist. Check rest-pose reconstruction, occlusion in motion, and secondary deformation separately. For hair, record the pinned root, chain, and morph regions. For clothing, record the moving region and fixed boundary. [Material-to-motion handoff](production-pipeline.md#3-material-to-motion-handoff)
+3. Select the registered `character.json` and parent clip’s `motion.json`. Generate poses and tracks with `animate`, then bake color, normal, and emissive into matching rectangles with `bake`. Put revisions in new clip directories and review-only additions in new preview directories. Fix hand occlusion or ankle pivots that are already wrong at rest in a material revision. [Revision storage](production-pilot.md#1-store-each-revision)
 
-## 피드백을 레시피로 옮기기
+## Turn feedback into recipe changes
 
-| 실제 속도에서 보이는 현상 | 비교할 자세와 데이터 | 수정할 곳 |
+| Symptom at playback speed | Poses and data to compare | What to adjust |
 |---|---|---|
-| 걷기가 절뚝이거나 앞코로 착지해 보인다 | 양발을 각각 착지 직전 → 뒤축 착지 → 발볼 지지 → 앞코 이탈 순서로 본다. 뒤축·앞코의 표식, 월드 접점, 고관절과 양 무릎을 겹친다. | 부츠의 방향·뒤축 랜드마크와 이동 방향을 확인한다. 부츠의 보이는 방향은 발목을 고정한 방향별 파츠 회전에서, 뒤축과 앞코의 접촉 타이밍은 `heel_strike_deg`, `toe_off_deg`, `forefoot`에서 다룬다. |
-| 뛰어도 빠른 걷기로 보인다 | 양발 접지 목록이 비는 순간에 실제 지면과 부츠 사이로 배경이 보이는지 본다. 뒤꿈치 회수와 반대 정강이가 착지 직전에 펴지는지 함께 본다. | `stance_fraction`, `flight_height_px`, `flight_tuck_px`, `rear_kick_px`로 지지 시간과 체공 자세를 정한다. `landing_reach_px`는 착지 위치도 바꾸므로 보폭·접지 보호 범위를 먼저 확인한다. |
-| 발은 뒤로 가는데 허벅지는 몸 앞에 머문다 | 마지막 지지부터 발 이탈 후까지 고관절–무릎 선을 겹친다. 수직 아래를 0°로 두고 각도와 무릎이 고관절 뒤에 있는 프레임을 센다. | 해당 쪽 `push_off_thigh_deg`로 허벅지를 뒤로 보내고 정강이의 투영 길이를 줄인다. 발목·접점 경로와 다음 앞무릎 최고점을 대조하고, 발목과 정강이 그림이 확대에서도 이어지는지 본다. |
-| 한쪽 무릎이 높거나 뒷발이 튄다 | 고관절 대비 무릎 최고점과 무릎 속도가 가장 급하게 바뀌는 프레임을 따로 찾는다. 앞뒤 1~2프레임과 마지막→첫 프레임을 확대한다. | 해당 쪽 `recovery_lower_px`, `rear_lift_scale`, `release_ease`로 회수 높이와 발 이탈을 다듬는다. 착지 직전 정강이만 더 펴려면 `prestrike_extend_deg`를 본다. 반대발의 접지·정강이 궤적을 대조한다. |
-| 상체가 뒤로 누웠거나 다리가 몸보다 앞서 보인다 | 허리–목 축과 양발 뒤축 착지 때의 골반 대비 x를 별도로 잰다. 얼굴과 포니테일의 셀 위쪽 여백도 확인한다. | 다리 경로가 맞으면 허리 위 `torso_lean_deg`를 조정한다. 시선은 `head_lean_follow`, 골반 반동이 상체에 전달되는 양은 `upper_body_follow`에서 각각 정한다. |
-| 팔이 곧거나 뒤로 갈 때까지 같이 변한다 | 어깨–팔꿈치–손목의 실제 각도와 손끝 실루엣을 본다. 원화의 왼팔과 오른팔이 다르게 굽었을 수 있다. | 상완의 도달 범위는 `arm_swing.<side>.forward_deg/back_deg`, 아래팔의 기본 굽힘과 시차는 그 아래 `elbow.forward_deg/back_deg/lag_phase`다. 전방에서만 더 접으려면 `elbow.front_extra_deg`를 쓰고 뒤쪽·중립 손끝의 편차를 본다. |
-| 발은 부드러운데 얼굴·머리·옷이 깜박인다 | 얼굴과 머리끈을 등록 위치에 놓고 루프 경계와 착지 후의 픽셀을 겹친다. 보조 동작을 끈 같은 레시피와 실제 속도로 비교한다. | 상체 추종량을 먼저 맞춘다. 포니테일에는 고정된 뿌리와 전체 사슬의 후행·끝 모핑을, 상의에는 지연된 국소 모핑을 적용한다. `secondary`의 가중치·위상·최대 변위는 캐릭터 재료와 클립별로 정한다. |
+| The walk limps or appears to land toe first | For each foot, review pre-contact, heel strike, forefoot support, and toe-off. Overlay heel and toe markers, world contacts, hips, and knees. | Check boot orientation, heel landmark, and travel direction. Adjust the visible boot orientation with directional part rotation about the ankle. Set heel and toe contact timing with `heel_strike_deg`, `toe_off_deg`, and `forefoot`. |
+| The run reads as a fast walk | When both feet leave the contact list, check for visible background between boots and ground. Inspect heel recovery and whether the opposite shin extends before landing. | Set support time and flight pose with `stance_fraction`, `flight_height_px`, `flight_tuck_px`, and `rear_kick_px`. Check the stride and contact constraints before changing `landing_reach_px`, which also moves the landing point. |
+| The foot moves back while the thigh stays in front | Overlay the hip-to-knee line from late stance through release. Measure the angle from downward vertical (0°) and count frames with the knee behind the hip. | Use that side’s `push_off_thigh_deg` to send the thigh back and shorten the shin’s projected length. Compare ankle and contact paths and the next forward knee peak. Enlarge the ankle and shin to check continuity. |
+| One knee rises higher or the rear foot pops | Locate the peak knee height relative to the hip and the sharpest change in knee velocity separately. Enlarge one or two frames on either side and the last-to-first boundary. | Refine recovery height and release with that side’s `recovery_lower_px`, `rear_lift_scale`, and `release_ease`. For more shin extension just before touchdown, inspect `prestrike_extend_deg`. Compare the opposite foot’s contact and shin path. |
+| The torso leans back or the legs lead the body | Measure the waist-to-neck axis and each heel strike’s x position relative to the pelvis separately. Check clearance above the face and ponytail. | If leg paths are correct, adjust `torso_lean_deg` above the waist. Set gaze with `head_lean_follow` and the amount of pelvis recoil transmitted to the torso with `upper_body_follow`. |
+| The arm looks straight, or a change also affects the backswing | Inspect the shoulder–elbow–wrist angle and fingertip silhouette. The arms may have different bends in the source. | Set upper-arm reach with `arm_swing.<side>.forward_deg/back_deg`. Under it, `elbow.forward_deg/back_deg/lag_phase` controls basic bend and timing. For extra bend only in front, use `elbow.front_extra_deg` and check fingertip deviations in rear and neutral poses. |
+| Feet move smoothly but face, hair, or clothing flickers | Align the face and hair tie at their registered positions and overlay pixels at the loop boundary and after landing. Compare at speed with the same recipe’s secondary motion disabled. | Set upper-body follow first. Pin the ponytail root and apply follow-through along the chain and morphing at the tip. Apply delayed local morphing to the shirt. Set `secondary` weights, phase, and maximum displacement for the character materials and clip. |
 
-## 참고 모션과 착지 박자 맞추기
+## Match touchdown timing to a reference
 
-1. **한 주기를 고른다.** GIF는 프레임별 표시 시간을 누적하고, 영상은 프레임의 타임스탬프를 읽는다. 같은 발이 연속해서 두 번 닿는 구간을 잡고 그사이 반대발의 착지도 확인한다. 발 사이 폭은 체공 중에 최대가 될 수 있다. 밑창과 지면이 만나는 모습을 앞뒤 장면에서 확인하고 착지가 두 장 사이면 그 구간을 기록한다. SpriteCut 쪽은 `clips.json`에서 해당 발이 `contacts`에 들어오는 프레임을 찾는다.
-2. **착지 뒤의 시간을 비교한다.** 첫 착지를 0으로 잡고, 참고·기존·수정본을 같은 지면과 일정한 배율로 나란히 재생한다. 주기가 다르면 `참고에서 착지 후 경과 시간 × 대상 주기 / 참고 주기`로 환산한다. 반대발이 닿는 시점의 차이도 남긴다. 골반은 지면 기준 높이, 손은 골반 기준 높이로 최저점을 찾는다. 벨트 등으로 가려진 골반 위치를 추정했다면 기준점과 해당 프레임을 표시한다.
-3. **박자가 다른 부위만 조절한다.** 골반은 환산한 최저점 시각을 대상 발의 지지 시간으로 나눠 `locomotion.compression_at_stance`의 초기값으로 쓴다. 팔 전체가 늦으면 해당 `arm_swing.<side>.phase`를 늘려 스윙을 앞당긴다. 어깨의 방향 전환은 맞고 아래팔만 일찍 접히면 `elbow.lag_phase`를 늘려 기본 굽힘을 늦춘다. 등록한 재료로 베이크한 뒤 실제 속도로 재생하고, 골반·손 궤적과 양발의 접지 시각·월드 접점·주기당 전진량을 부모 버전과 대조한다. [동작 파라미터 규격](format.md#준비된-캐릭터의-대기걷기달리기)
+1. **Choose one cycle.** Accumulate frame durations for a GIF or read video frame timestamps. Select two consecutive touchdowns of the same foot and identify the opposite touchdown between them. Feet can be farthest apart in flight. Inspect adjacent frames for sole-to-ground contact and record the interval if touchdown falls between frames. In SpriteCut, find the frame where that foot enters `contacts` in `clips.json`.
+2. **Compare elapsed time after touchdown.** Set the first touchdown to zero and play the reference, previous, and revised clips side by side on the same ground line at a fixed scale. For different cycle lengths, use `elapsed reference time since touchdown × target period / reference period`. Record the opposite foot’s timing difference too. Measure the pelvis low point relative to the ground and the hand low point relative to the pelvis. If a belt obscures the pelvis, mark the estimated landmark and frame.
+3. **Adjust only the parts that are out of time.** Divide the converted time of the pelvis minimum by the target foot’s stance duration for an initial `locomotion.compression_at_stance`. If the whole arm is late, increase that side’s `arm_swing.<side>.phase` to advance the swing. If the shoulder reverses on time but the forearm folds early, increase `elbow.lag_phase` to delay its basic bend. Bake with the registered materials and review at full speed. Compare pelvis and hand paths, touchdown times, world contacts, and travel per cycle against the parent. [Motion parameters](format.md#idle-walk-and-run-for-a-prepared-character)
 
-생성한 포즈 시트에서는 한 주기의 앞뒤 절반을 겹쳐 지지발이 실제로 교대하는지 본다. 각 포즈를 잘라 밑창을 같은 줄에 놓으면 원화에 있던 체공 높이가 사라질 수 있으므로 원래 지면과 발 사이의 간격을 보존한다. 영상에서 추출한 루프는 원본과 재생 길이가 같아도 중복되거나 이웃 자세로 교체된 프레임이 있을 수 있다. 팔·발의 극점을 읽을 때는 그 구간을 원본과 대조한다. 사용한 소스 구간, 프레임 번호의 시작값, 정렬 오프셋과 추정 범위는 해당 캐릭터의 비교 기록에 둔다.
+For a generated pose sheet, overlay both halves of the cycle to confirm that the support foot alternates. Preserve the source gap between each foot and the ground when cropping poses. Aligning every sole to the same row can erase flight height. A video-derived loop can match the source duration while containing duplicate frames or frames replaced by neighboring poses. Compare arm and foot extrema against the source segment. Record the source interval, frame numbering origin, alignment offset, and uncertainty in the character’s comparison record.
 
-## CLI로 재검수하기
+## Repeat a review with the CLI
 
-자신의 제작 폴더에서 비교할 두 버전을 지정한다. 다음 예시는 같은 달리기의 두 버전을 사용한다.
+Specify two revisions in your production directory. The following example compares two revisions of the same run.
 
 ```powershell
 $runs = 'motions/run'
 python -m spritecut gait-review "$runs/v004" "$runs/v005" reviews/run --clip run --thigh left
 ```
 
-각 버전에는 `revision.json`이 가리키는 재료·동작·시트와 `compiled/tracks.json`이 있어야 한다. 도구는 각 버전에 등록된 파츠와 저장된 포즈에서 관절 위치를 읽는다. 방향·셀·피벗·프레임 시간이 일치하는 두 주기를 나란히 비교한다. 서로 다른 속도의 걷기와 달리기는 각자의 부모와 따로 비교한다.
+Each revision needs the materials, motion, and sheets referenced by `revision.json`, plus `compiled/tracks.json`. The tool reads joint locations from the registered parts and saved poses. Compare cycles with matching view, cell, pivot, and frame timing. Compare walks and runs of different speeds against their own parents.
 
-| 산출물 | 읽는 방법 |
+| Output | How to read it |
 |---|---|
-| `before-after`, `upper-body`, `legs` | 실제 속도 전신과 같은 축척의 상체·다리 관절 확대다. 주황은 캐릭터 오른쪽, 청록은 왼쪽이다. 25ms 프레임은 APNG, 30ms·40ms 프레임은 GIF로 저장한다. |
-| `index.json`의 `before`·`after` | 프레임 번호는 1부터 센다. `flight_frames`와 같은 순서의 `silhouette_clear_rows_in_flight`는 지면 위에서 전신 실루엣의 가장 아래 픽셀까지 완전히 빈 줄 수다. 긴 옷이나 장비가 발 아래로 오면 부츠 확대도 확인한다. 좌우별 `strikes`는 착지 표식·뒤축의 골반 대비 x·직전 정강이 각도를 담는다. 무릎 속도 변화량은 루프 경계를 포함한 2차 차분의 크기이며 단위가 px/프레임²이므로 같은 시간 간격에서 비교한다. |
-| `index.json`의 `difference` | 주기당 전진량 변화, 관절 피벗의 최대 편차, 접지 상태 또는 표식이 달라진 프레임, 같은 표식의 접점 편차, 기준본 상완이 뒤쪽이나 중립일 때의 손끝 편차가 들어간다. 발볼·모핑·앞뒤 가림은 실제 픽셀 확대에서 확인한다. |
+| `before-after`, `upper-body`, `legs` | Full-speed whole-body playback and upper-body and leg close-ups at matching scales. Orange marks the character’s right and teal the left. The tool saves 25 ms frames as APNG and 30 or 40 ms frames as GIF. |
+| `before` and `after` in `index.json` | Frame numbers start at 1. In `flight_frames` order, `silhouette_clear_rows_in_flight` counts fully empty rows between the ground and the lowest pixel of the whole silhouette. Inspect the boot close-up when clothing or equipment hangs below the feet. Each side’s `strikes` records the touchdown marker, heel x relative to the pelvis, and preceding shin angle. Knee velocity change is the magnitude of the second difference including the loop boundary, in px/frame². Compare at equal time intervals. |
+| `difference` in `index.json` | Includes changes in travel per cycle, maximum joint-pivot deviation, frames with changed contact states or markers, contact deviations for matching markers, and fingertip deviation where the baseline upper arm is behind or neutral. Inspect forefoot shape, morphing, and occlusion in enlarged pixels. |
 
-`--thigh left|right`를 지정하면 `thigh_overlay`에 선택한 쪽의 고관절–무릎 선을 같은 셀 좌표에 겹친 실제 속도 영상이 추가된다. 주황이 수정 전, 청록이 수정 후다. 좌우별 `thigh_forward_deg`는 프레임 순서대로 수직 아래 기준의 전방각이며 음수는 뒤쪽이다. `knee_behind_hip_frames`는 무릎이 뒤로 지난 프레임 번호다. 뒤쪽 팔꿈치를 펼 때는 `difference`의 `max_hand_delta_at_baseline_front_or_neutral_px`로 앞쪽 손끝을 확인한다.
+With `--thigh left|right`, `thigh_overlay` adds full-speed playback overlaying that side’s hip-to-knee line in the same cell coordinates. Orange shows the previous version and teal the revision. Each side’s `thigh_forward_deg` lists the forward angle from downward vertical in frame order, with negative values behind the body. `knee_behind_hip_frames` lists frame numbers where the knee passes behind the hip. When extending the rear elbow, check the forward fingertips with `max_hand_delta_at_baseline_front_or_neutral_px` in `difference`.
 
-발만 분리해 뒤축 들기부터 앞코 이탈까지 겹쳐 볼 때는 `foot-review`, 대기·제자리 팔 스윙이나 단일 시트의 원래 속도 재생에는 `preview`를 사용한다. 수치가 같은데도 덜컥거려 보이면 관절의 움직임, 가림 경계에서 한 픽셀이 나타나는 순간, 루프 경계의 속도를 함께 확인한다.
+Use `foot-review` to isolate the foot and overlay heel lift through toe-off. Use `preview` for idle, in-place arm swing, or full-speed playback of a single sheet. If the motion still catches despite matching measurements, inspect joint movement, single pixels appearing at occlusion edges, and velocity across the loop boundary.

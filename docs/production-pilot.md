@@ -1,91 +1,91 @@
-# 제작 버전 보관과 클립 검수
+# Production revisions and clip review
 
-## 1. 버전별 보관
+## 1. Store each revision
 
-**원본, 재료, 클립에 각각 번호를 매긴다.** 얼굴과 파츠가 그대로이고 팔 스윙만 바뀌었다면 클립 번호만 올라간다. 프리뷰를 열었을 때 그 버전의 레시피·실제 시트·이전 결과를 함께 찾을 수 있게 한다. 아래는 새 제작 건에서 사용할 폴더 예시다.
+**Number sources, materials, and clips independently.** If only the arm swing changes and the face and parts stay the same, increment only the clip revision. From a preview, a reviewer should be able to find its recipe, baked sheets, and previous result. A new production can use the following layout.
 
 ```text
-<캐릭터 제작 폴더>/
-├─ spritecut-viewer.html          첫 원화 등록 때 설치하며 새로고침으로 제작 폴더를 다시 읽는 뷰어
-├─ spritecut-viewer.py            이 폴더를 읽어 뷰어를 여는 로컬 실행기
-├─ spritecut-viewer.cmd           Windows 더블클릭 진입점
+<character-production-directory>/
+├─ spritecut-viewer.html          Viewer installed with the first artwork. Refresh to rescan the directory.
+├─ spritecut-viewer.py            Local launcher that reads this directory and opens the viewer
+├─ spritecut-viewer.cmd           Double-click launcher for Windows
 ├─ sources/v001/
-│  ├─ originals/                  공급받은 파일 그대로
-│  └─ source.json                 원래 이름·출처·해시·실제 이미지 형식
+│  ├─ originals/                  Files exactly as supplied
+│  └─ source.json                 Original names, provenance, hashes, and actual image formats
 ├─ materials/v001/
-│  ├─ revision.json               입력 원본 버전, 수정 이유, 검수 결과
-│  ├─ views/                      새 생성 원화·프롬프트·방향 등록 레시피
-│  ├─ prepared/                   등록 셀·방향 시트·views.json
-│  ├─ parts/                      authored/ 마스크·보완 PNG·레시피, split/ 및 repaired/ 도구 출력
-│  ├─ rig/                        기준 자세·부모·피벗·좌우 역할 연결
-│  ├─ influences/                 모핑·물리 영역, 고정점, 주인 파츠
-│  ├─ character.json              이 버전에서 검수한 재료의 상대 경로
-│  └─ previews/                   방향 오버레이, 도트 시트, 파츠 보완 전후, 마스크·관절 시험
+│  ├─ revision.json               Source revision, reason for the change, and review results
+│  ├─ views/                      Generated artwork, prompts, and view registration recipe
+│  ├─ prepared/                   Registered cells, directional sheet, and views.json
+│  ├─ parts/                      authored/ masks, repair PNGs, and recipes, plus split/ and repaired/ tool output
+│  ├─ rig/                        Rest pose, parents, pivots, and left/right role mapping
+│  ├─ influences/                 Morph and physics regions, anchors, and owning parts
+│  ├─ character.json              Relative paths to the materials reviewed in this revision
+│  └─ previews/                   View overlays, pixel sheet, before/after repairs, mask and joint tests
 ├─ motions/arm_swing/
 │  ├─ v001/
-│  │  ├─ revision.json            정확한 재료·부모·비교 버전, 요청, 검수 결과
-│  │  ├─ motion.json              이 클립의 설정
-│  │  ├─ compiled/                베이크 입력
-│  │  ├─ sheets/                  색·노말·이미시브 PNG 및 clips.json
-│  │  └─ previews/                실제 속도 루프, 시트 확대본, 손·관절 궤적
-│  └─ v002/                       수정판과 previews/ 안의 v001 대 v002 비교
-└─ selection.json                 채택한 재료와 클립별 버전
+│  │  ├─ revision.json            Exact material, parent, and comparison revisions, request, and review result
+│  │  ├─ motion.json              Settings for this clip
+│  │  ├─ compiled/                Bake input
+│  │  ├─ sheets/                  Color, normal, and emissive PNGs and clips.json
+│  │  └─ previews/                Full-speed loop, enlarged sheets, and hand and joint tracks
+│  └─ v002/                       Revision with a v001 versus v002 comparison in previews/
+└─ selection.json                 Adopted material revision and revision of each adopted clip
 ```
 
-**기록과 재현**
+**Records and reproducibility**
 
-- 원본 파일의 바이트를 보존한다. 배경 제거·디코딩·크롭·방향 생성은 재료 버전에서 수행한다. 새로 전달받은 원화로 교체하면 `sources/v002`를 만든다.
-- `revision.json`에는 대상, 부모 버전, 입력 버전의 상대 경로, 요청·변경점, 재생성 명령과 도구 리비전, 생성 원화·설정, 검수 결과와 프리뷰 경로를 남긴다. 커밋 전 로컬 도구를 사용했다면 적용한 변경도 식별할 수 있게 기록한다. 생성 원화 자체를 보관해 같은 입력으로 Python 단계를 재현할 수 있게 한다.
-- 재료 프리뷰에는 방향·해상도·피벗과 파츠의 관측/보완/추정 여부를 표시한다. 클립 프리뷰에는 캐릭터·방향·재료 버전·클립 버전·재생 시간을 붙인다. 비교 그림은 비교 대상 두 버전을 함께 표시한다. 도구가 자체 폴더에 만든 그림은 그 버전의 `previews/index.json`에 상대 경로로 연결해도 된다.
-- “같은 시트를 두 배로 확대해서 보여 줘”처럼 보기 방식만 바뀌면 해당 버전의 `previews/p002/`와 같이 **프리뷰만 추가**한다. 기존 그림과 시트는 그대로 열 수 있다. 이때 배율·재생률과 원본 시트 경로를 프리뷰 목록에 기록한다.
-- 사용자에게 보여 주거나 다른 산출물이 참조한 버전은 보존한다. 결과를 바꾸는 수정·재시도는 같은 단계의 다음 빈 `vNNN`을 사용한다. CLI 출력인 `prepared/`, `split/`, `repaired/`, `compiled/`, `sheets/`는 각 명령이 새로 만들도록 부모만 준비한다. 동시에 작업할 때는 버전 폴더 생성을 선점하고, 충돌하면 다음 번호를 쓴다.
-- 검수가 끝난 후보와 채택한 버전을 구별한다. `selection.json`은 검수 결과를 바탕으로 채택한 이력이 있을 때 갱신한다. 실패·보류한 후보는 원인과 비교 경로를 남긴다. 가장 큰 번호를 자동 선택하면 “아까 것이 더 좋다”는 피드백을 반영하기 어렵다.
+- Preserve the original bytes. Remove backgrounds, decode, crop, and generate views in a material revision. Create `sources/v002` when newly supplied artwork replaces a source.
+- In `revision.json`, record the target, parent revision, relative input revision paths, request and changes, reproduction commands and tool revision, generated artwork and settings, review results, and preview paths. Identify any local uncommitted tool changes used. Keep generated source art so the Python steps can use the same input again.
+- Label material previews with view, resolution, pivot, and which parts are observed, repaired, or inferred. Label clip previews with character, view, material and clip revisions, and playback duration. Identify both revisions on comparisons. Images generated in a tool’s output directory can be linked by relative path from the revision’s `previews/index.json`.
+- For a viewing-only change such as “show the same sheet at double size,” **add only a preview**, for example in `previews/p002/` under the revision. Keep existing images and sheets accessible. Record scale, playback rate, and source sheet path in the preview index.
+- Preserve revisions shown to a user or referenced by another artifact. For edits or retries that change the result, use the next available `vNNN` at that stage. Prepare only the parents for CLI outputs such as `prepared/`, `split/`, `repaired/`, `compiled/`, and `sheets/`. Let each command create its output. When working concurrently, reserve the revision by creating its directory and use the next number on collision.
+- Distinguish a reviewed candidate from an adopted revision. Update `selection.json` when a reviewed result is adopted. Record the reason and comparison path for rejected or deferred candidates. Selecting the highest revision automatically loses preferences such as “I liked the earlier one better.”
 
-예를 들어 `motions/arm_swing/v002/revision.json`에는 다음처럼 기록한다. 파일명과 필드는 스킬용 제작 기록의 초안이다. 현재 CLI가 읽는 버전 1 포맷과는 별도로 관리한다.
+For example, `motions/arm_swing/v002/revision.json` can contain the record below. The filename and fields are a draft production-record convention for skills, maintained separately from the version 1 format read by the CLI.
 
 ```json
 {
   "parent": "../v001/revision.json",
   "character": "../../../materials/v001/character.json",
-  "request": "오른팔만 조금 더 앞으로",
-  "change": "오른팔의 전방 최대각",
+  "request": "Move only the right arm a little farther forward",
+  "change": "Maximum forward angle of the right arm",
   "compare_with": "../v001/sheets/clips.json",
   "previews": ["previews/full-speed.gif", "previews/v001-v002-hand-path.png"]
 }
 ```
 
-이후 특정 파츠의 고정 마스크를 고치면 `materials/v002`가 생긴다. 그 재료로 팔 스윙을 다시 검수할 때 `motions/arm_swing/v003`가 새 재료를 참조한다. 앞의 두 클립은 계속 `materials/v001`로 재생성할 수 있다.
+Fixing a part’s pin mask later creates `materials/v002`. When reviewing the arm swing with those materials, `motions/arm_swing/v003` references the new material revision. The first two clips remain reproducible with `materials/v001`.
 
-| 담당 스킬 | 저장 책임 |
+| Skill | Storage responsibility |
 |---|---|
-| `spritecut` | 제작 루트와 요청 범위 결정, 채택본 조회, 사용자에게 해당 버전의 시트·프리뷰 전달 |
-| `spritecut-prepare` | 원본과 재료 버전 배정, 하위 작업에 같은 목적지 전달, `character.json`과 재료 검수 기록 완성 |
-| `spritecut-prepare-views` | 해당 재료 버전의 생성 원화·등록 레시피·검수 그림·방향 시트 저장 |
-| `spritecut-rig` | 같은 버전에 마스크·보완 그림·기준 리그·변형 영역·파츠표·시험 자세 저장 |
-| `spritecut-animate` | 사용할 재료 버전 고정, 클립 버전 배정, 레시피·시트·실제 속도 전후·궤적 저장 |
+| `spritecut` | Choose the production root and request scope, look up adopted revisions, and deliver the corresponding sheets and previews. |
+| `spritecut-prepare` | Assign source and material revisions, pass the same destination to each stage, and complete `character.json` and the material review record. |
+| `spritecut-prepare-views` | Save generated artwork, registration recipes, review images, and directional sheets in the assigned material revision. |
+| `spritecut-rig` | Save masks, repair art, rest rigs, deformation regions, part inventories, and test poses in that revision. |
+| `spritecut-animate` | Pin the material revision, reserve a clip revision, and save the recipe, sheets, full-speed comparisons, and tracks. |
 
-## 새 세션과 병렬 제작
+## New sessions and parallel production
 
-제작 루트의 `selection.json`에서 `material`은 새 클립에 쓸 재료, `motions`는 채택한 클립, `reviewed`는 비교할 검수본이다.
+In the production root’s `selection.json`, `material` selects materials for new clips, `motions` lists adopted clips, and `reviewed` lists revisions available for comparison.
 
-1. 준비된 캐릭터에서는 스킬이 동작별로 `python -m spritecut motion-start 제작루트 클립명`을 실행하고 **출력된 폴더**를 그 작업의 루트로 삼는다. 예를 들어 걷기와 달리기는 같은 제작 루트에 각각 `walk`, `run`을 전달한다. 같은 클립을 동시에 수정해도 각 호출이 다른 번호를 확보한다. 별도 체크아웃에 재료를 복사할 때는 `character.json`에서 참조하는 경로도 같은 구조로 옮긴다.
-2. 기존 클립의 부모 선택 순서는 사용자가 지정한 `--parent vNNN`, 기준표의 `motions`, `reviewed`다. 부모의 재료와 절차형 `motion.json`을 가져온다. 새 클립은 선택된 재료에서 시작하며, 다른 재료로 옮기려면 `--material vNNN`을 준다. 기준표가 없는 제작 루트에서도 재료 또는 부모를 직접 지정할 수 있다.
-3. 준비된 캐릭터는 `animate → bake → preview`로 검수한다. 대기·걷기·달리기·팔 스윙은 반복 드라이버를 사용한다. 손인사처럼 한 번 재생하는 동작은 [프레임별 포즈](format.md#준비된-캐릭터의-단발-포즈)에 관절각·시간·접지를 기록한다. 방향별 마스크와 피벗을 갖춘 기존 독립 리그에서도 `rig → bake → preview`로 키 포즈를 구울 수 있다.
-4. 각 작업은 자신이 받은 버전 아래 레시피·`compiled/`·`sheets/`·`previews/`를 작성하고 `revision.json`에 결과 경로와 검수 상태를 기록한다. 중단된 `draft`는 소유한 작업이 이어서 처리할 수 있다. 기존 재료와 부모 시트는 공동 입력이다. 여러 후보를 동시에 만든 뒤 채택된 항목만 한 작성자가 `selection.json`에 합친다. 서로 다른 체크아웃에서 일하면 폴더 선점도 별개이므로 결과를 한 제작 루트로 모을 때 버전 번호를 조율한다.
+1. For a prepared character, run `python -m spritecut motion-start <production-root> <clip-name>` for each motion. Use **the directory printed by the command** as the working root. For example, pass `walk` and `run` separately with the same production root. Concurrent calls for the same clip reserve different revisions. When copying materials to a separate checkout, preserve the layout of the paths referenced by `character.json`.
+2. For an existing clip, the parent selection order is the user’s `--parent vNNN`, then `motions`, then `reviewed` in the selection record. Inherit the parent’s materials and procedural `motion.json`. New clips start from the selected materials. Use `--material vNNN` to switch materials. A production root without a selection record can also use an explicitly specified material or parent.
+3. Review a prepared character with `animate → bake → preview`. Use looping drivers for idle, walking, running, and arm swings. For a one-shot such as a wave, record joint angles, time, and contacts in [frame poses](format.md#one-shot-poses-for-a-prepared-character). Existing standalone rigs with directional masks and pivots can bake keyed poses with `rig → bake → preview`.
+4. Each task writes its recipe, `compiled/`, `sheets/`, and `previews/` under its reserved revision and records output paths and review status in `revision.json`. The owning task can resume an interrupted `draft`. Existing materials and parent sheets are shared inputs. After parallel candidate production, one writer merges the adopted entries into `selection.json`. Separate checkouts reserve directories independently, so coordinate revision numbers when combining outputs in one root.
 
-### 피격과 종료 자세
+### Hit reactions and end poses
 
-기준 대기와 비교할 단발 클립을 같은 셀·피벗으로 굽는다. 예를 들어 제작 루트에서 다음처럼 피격의 시작과 끝을 비교할 수 있다. 경로와 클립 이름은 제작한 버전에 맞춘다.
+Bake the one-shot clips and baseline idle with the same cell and pivot. For example, run the command below from the production root to compare the start and end of a hit reaction. Substitute your revision paths and clip names.
 
 ```powershell
 python -m spritecut reaction-review motions/idle/v001/sheets/clips.json reviews/hit --clip hit motions/hit/v001/sheets/clips.json
 ```
 
-비교 영상은 모든 클립을 동시에 시작한다. 먼저 끝난 동작은 마지막 프레임에서 기다리므로 각자 원래 속도로 회복과 쓰러짐을 대조할 수 있다. `index.json`의 `starts_in_idle`과 `ends_in_idle`은 첫·마지막 컬러 RGBA 셀을 대기 첫 셀과 비교한 결과다. `final_frame_ms`는 원본 마지막 프레임의 시간이다. `final_contacts`는 저작한 접지 파츠이고, `final_ground_gap_px`는 피벗 Y에서 마지막 컬러 셀의 알파 경계 아래쪽 좌표를 뺀 값이다.
+The comparison starts all clips together. A shorter clip waits on its final frame, so recovery and collapse play at their original speeds. In `index.json`, `starts_in_idle` and `ends_in_idle` compare the first and last color RGBA cells with the first idle cell. `final_frame_ms` is the original final-frame duration. `final_contacts` lists the authored contact parts. `final_ground_gap_px` is the pivot Y coordinate minus the lower alpha bound of the final color cell.
 
-### 2단 점프의 오른팔과 전환
+### Double-jump right arm and transitions
 
-어깨나 팔꿈치의 동작을 수정할 때는 손끝의 이동 폭·최고 속도와 보호할 관절의 편차를 확인한다. 다음은 캐릭터 제작 루트에서 두 버전을 비교하는 명령이다.
+When changing shoulder or elbow motion, check fingertip range, peak speed, and deviations of joints to preserve. The following commands compare two revisions from the character production root.
 
 ```powershell
 $d = 'motions/double_jump'
@@ -93,15 +93,15 @@ python -m spritecut preview "$d/v002/sheets/clips.json" review-arm --clip double
 python -m spritecut jump-review motions/jump/v002/sheets/clips.json "$d/v002/sheets/clips.json" review-chain --entry-frame 12 --exit-frame 16
 ```
 
-연결 검수는 첫 점프의 지정 구간을 두 번째 점프 전체로 교체하고 원래 속도로 한 번 재생한다. `index.json`의 `changed_pixels.entry`와 `exit`는 교체 구간 양끝과 2단 점프의 첫·끝 프레임을 비교한 RGBA 차이 픽셀 수다.
+The transition review replaces the specified segment of the first jump with the entire second jump and plays it once at full speed. In `index.json`, `changed_pixels.entry` and `exit` count pixels with differing RGBA values between the replacement boundaries and the first and last double-jump frames.
 
-### 게임에서 낙하와 착지 확인하기
+### Review falling and landing in the game
 
-1. **어디서 자세가 달라지는지 찾는다.** 시트를 단독 재생해 상승·정점·낙하와 접지 후 굽힘·회복에 해당하는 프레임을 표시한다. `frames[].contacts`는 제작자가 지정한 접지다. 게임에서는 실제 바닥 충돌이 발생한 틱을 따로 기록한다.
-2. **두 점프가 낙하를 공유하면** 두 번째 점프의 끝 자세를 첫 점프의 낙하 진입 자세와 맞춘다. `jump-review`의 `--exit-frame`에는 그 진입 프레임을 준다. 양끝의 재질 차이와 후속 낙하 자세를 제자리에서 확인한 뒤, 소비 엔진이 실제로 선택한 클립·프레임, 월드 위치, 접지 여부를 입력부터 지상 동작 복귀까지 같은 시간축에 놓는다. 첫 점프만 한 경우와 상승 중 또는 정점에서 다시 뛴 경우를 비교한다. 낙하 끝에서 서 있는 것처럼 보이면 마지막 공중 프레임의 실루엣과 게임이 그 프레임에 머문 시간을 살핀다. 착지에서 무릎을 굽혔다 펴는 동작이 빠지면 충돌 직후 표시된 프레임과 시트의 접지 구간을 대조한다.
-3. **발차기와 무릎 굽힘을 조정할 때** 무릎의 최고점을 같은 쪽 엉덩이 기준으로 재고, 발을 모은 순간부터 뻗은 순간까지 뒤꿈치의 수평·수직 이동을 각각 본다. 두 발로 차는 요청은 양쪽 궤적을 따로 검사한다. 낙하에서는 두 뒤꿈치의 높이 차이와 무릎–발목 선을 보고 착지 첫 포즈와 연결한다. 팔이 옆으로 벌어져 보인다면 두 손끝의 최대 가로 간격을 이전 버전과 비교한다.
-4. **전체 재생 GIF**는 엔진에서 기록한 프레임을 각 시트의 피벗으로 월드 위치에 놓아 만든다. 단일 점프와 연속 점프를 같은 바닥선·배율·시각에 표시하고, 착지 후 지상 동작까지 담는다. 입력 시점에 따라 연결 프레임이 달라지므로 시트 연결 검수와 게임 재생 검수 결과를 각각 제작 버전에 기록한다.
+1. **Locate the pose change.** Play the sheet by itself and mark ascent, apex, descent, post-contact compression, and recovery frames. `frames[].contacts` holds authored contacts. In the game, record the tick of the actual ground collision separately.
+2. **If both jumps share a descent,** match the second jump’s end pose to the first jump’s descent entry pose. Pass that entry frame to `jump-review` as `--exit-frame`. Check material differences at both ends and the following descent pose in place. Then plot the engine’s selected clip and frame, world position, and contact state on one timeline from input through return to grounded motion. Compare a single jump with second jumps triggered during ascent and at the apex. If the character appears to stand at the end of descent, inspect the final airborne silhouette and how long the game held it. If knee compression and extension disappear on landing, compare the frame shown immediately after collision with the sheet’s contact interval.
+3. **When adjusting a kick or knee bend,** measure the knee peak relative to the same-side hip. From the gathered pose to extension, measure horizontal and vertical heel travel separately. For a two-foot kick, inspect each track. During descent, compare heel heights and knee-to-ankle lines against the first landing pose. If the arms spread too far, compare maximum horizontal fingertip separation with the previous revision.
+4. **Build the full-playback GIF** from engine-recorded frames placed at their world positions using each sheet’s pivot. Show single and successive jumps on the same ground line, scale, and timeline, including the return to ground movement. Input timing affects the transition frame, so record sheet transition review and in-game playback review separately in the production revision.
 
-머리부터 내려찍는 동작은 정점에서 얼굴이 바닥을 향하는 순간과 머리가 골반 아래로 넘어가는 순간을 따로 본다. 눈·바이저의 보이는 면을 목의 pitch·yaw로 조정하고, 낙하 직전과 첫 충돌 프레임을 같은 바닥선에 놓는다. 월드 높이를 적용한 뒤 머리의 어느 부분이 먼저 닿는지 컬러 시트의 최하단 픽셀에서 확인한다. 충돌 후 손이나 발이 체중을 받으면 그 프레임의 실제 접촉 파츠를 `contacts`에 기록한다.
+For a headfirst slam, inspect the moment the face points down at the apex and the moment the head passes below the pelvis separately. Adjust the visible face of the eyes or visor with neck pitch and yaw. Align the last pre-impact and first collision frames to one ground line. After applying world height, inspect the lowest color pixels to determine which part of the head touches first. If hands or feet take the weight after impact, record the actual supporting parts in that frame’s `contacts`.
 
-공중제비는 이륙부터 낙하 자세로 들어가기 전까지 양발 중점에서 머리로 향하는 선을 추적한다. 프레임 사이의 각도 차이를 −180°에서 180° 사이로 보정한 뒤 누적하면 시작과 끝의 자세가 비슷해도 회전 방향과 바퀴 수를 확인할 수 있다. 머리가 무거운 캐릭터는 회전 중 골반이 원을 그릴 수 있다. 고정 카메라에서 컬러 실루엣의 중심이 점프 궤적을 따라가는지 함께 본다.
+For a somersault, track the line from the midpoint of the feet to the head from takeoff until entry into the falling pose. Wrap successive angle differences to −180° through 180°, then accumulate them to recover direction and turn count even when start and end poses look similar. A top-heavy character’s pelvis can trace a circle during rotation. In a fixed-camera view, also check that the color silhouette’s center follows the jump trajectory.
