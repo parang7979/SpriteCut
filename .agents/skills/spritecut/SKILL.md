@@ -22,6 +22,7 @@ description: Direct a SpriteCut character production request from reference art,
 입력과 최종 요청을 먼저 대조한다. “파츠표까지”, “기존 재료로 팔만 수정”, “이 레시피를 베이크”는 서로 다른 진입점이다. 그림 해석과 미술 판단은 스킬이 맡고, 검증된 레시피를 계산할 때 Python을 사용한다.
 
 - **원화 또는 파츠 변경**은 [재료 준비](../spritecut-prepare/SKILL.md)로 이어 간다. 특정 방향 시트만 필요하면 [방향 준비](../spritecut-prepare-views/SKILL.md)에서 마친다. 보완 전후표만 원하는 사용자에게는 재료를 제출한다.
+- **표정·소셜 모션·공격 후 반응**은 방향별 중립 얼굴과 기존 행동 큐를 확인하고, 얼굴 재질 보완과 단발 클립 저작을 이어 간다. [표정과 행동 반응](../../../docs/expressions-and-reactions.md)
 - **준비된 캐릭터로 동작 요청**을 받으면 정확한 재료 버전과 클립 방향을 확인하고 [애니메이션 제작](../spritecut-animate/SKILL.md)으로 진행한다. 둘 다 필요한 요청은 재료 검수를 마치고 그 버전의 `character.json`을 전달한다.
 - **기존 메시 베이크 레시피**가 있으면 `python -m spritecut bake RECIPE NEW_DIR`로 납품한다. 기존 리그·포즈 지침과 입력도 [애니메이션 제작](../spritecut-animate/SKILL.md)에서 찾을 수 있다.
 - **새 세션에서 준비된 캐릭터**는 제작 루트의 `selection.json`에서 재료와 클립별 기준을 읽어 애니메이션 스킬로 넘긴다. 제작 기준표의 읽기 순서와 반복 동작·키 포즈의 진입점은 [새 세션과 병렬 제작](../../../docs/production-pilot.md#새-세션과-병렬-제작)에 있다. 여러 모션은 같은 재료를 참조하고 클립별 출력 폴더를 배정한다.

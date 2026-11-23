@@ -21,6 +21,8 @@ description: Author directional part masks, joint landmarks and occlusion repair
 4. 가림 보완을 위해 `python -m spritecut parts-exposure NEW_DIR/index.json front_right right_arm REVIEW_DIR --angle 30`처럼 가동 각도를 시험한다. 후보 마스크와 포즈를 보고 몸통·옷처럼 이어질 부분을 고른다. 반대편 원화나 인접 방향을 참고해 원래 셀 크기의 별도 투명 RGBA 그림으로 필요한 곳만 그린다. 공백으로 남을 배경은 투명하게 유지한다. 같은 명령에 `--underpaint FILE`과 새 출력 폴더를 주어 보완한 포즈를 확인한다. 최종 리그의 `underpaint`에도 검수한 그림을 지정한다.
 5. **방향별 보완 파츠표를 만든다.** 원래 마스크는 관측된 픽셀의 기록으로 보관한다. 가려진 옷·외장·관절 단면은 주인의 셀 위치에 별도 RGBA PNG로 그린다. 인접 방향의 색·윤곽·관절점을 비교하고, 배경으로 보여야 할 여백은 투명하게 둔다. 완전히 가린 부위를 그릴 때는 피벗·가림 순서·대응점을 명시한 추정 파츠로 표시한다. `python -m spritecut parts-repair SPLIT/index.json REPAIRS.json NEW_DIR`를 실행한다. `parts-before-after.png`에서 관측·추가·완성 픽셀을 보고 `index.json`에서 원래 자세의 RGBA 차이를 확인한다. 움직임에 적용할 때는 원래 픽셀과 보완 채널을 같은 관절로 변형하고 현재 자세의 가림을 다시 평가한다. [가려진 파츠의 보완 원화](../../../docs/format.md#가려진-파츠의-보완-원화)
 
+표정용 재료는 방향별 중립 얼굴에 가까운 눈과 먼 눈을 등록한다. 눈을 비운 바탕과 앞 파츠에 가린 시험 자세를 검수한 뒤 눈매·셔터·발광 마스크를 인계한다. [방향별 얼굴과 재질](../../../docs/expressions-and-reactions.md#방향별-얼굴과-재질)
+
 ## 기준 리그와 변형 영역 인계
 
 팔을 들 때 소매가 몸통에서 끊겨 보이면 같은 포즈에서 상완의 보완 그림과 몸통의 관측 마스크를 각각 확대한다. 소매를 채워도 같은 셀 열이 비어 있으면 그 자리에 남은 반투명 외곽 픽셀의 소속을 확인한다. 팔을 따라갈 외곽을 옮길 때는 몸통 변형 가중치도 새 마스크에 맞춘다. 정지 자세의 RGBA 일치와 팔을 올리고 내리는 동안 어깨에서 팔꿈치까지 이어지는 윤곽을 모두 확인한다.
