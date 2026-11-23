@@ -1,4 +1,4 @@
 interface:
   display_name: "SpriteCut 제작 총괄"
-  short_description: "원화에서 캐릭터 재료·동작·시트까지 제작 단계를 연결합니다."
-  default_prompt: "$spritecut 로 이 캐릭터의 원화나 기존 제작 재료에서 요청한 동작을 시작해 줘."
+  short_description: "캐릭터 동작, 환경 소품 루프, UI 시안과 정적 부품 제작을 안내합니다."
+  default_prompt: "$spritecut 이 UI 시안에서 고정 바탕을 분리하고 실제 글자와 아이콘을 얹어 확인해 줘."

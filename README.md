@@ -89,6 +89,7 @@ Codex용 제작 스킬은 선택 사항이다. Windows에서 이 저장소의 �
 |---|---|
 | JSON 필드, 입력 예시, 좌표와 재질, 모션 가져오기 | [레시피와 출력 규격](docs/format.md) |
 | 원화에서 시트까지의 작업 순서와 검수 지점 | [컷아웃 제작 흐름](docs/authoring-workflow.md) |
+| UI 시안의 레이어 구분, 정적 부품 추출과 실제 내용 재조립 | [UI 시안에서 정적 부품 만들기](docs/ui-parts.md) |
 | 스킬 간 인계와 Python 모듈 구성 | [제작 파이프라인](docs/production-pipeline.md) |
 | 재료·클립 버전 보관, 비교와 채택 | [제작 버전과 검수](docs/production-pilot.md) |
 | 보행의 접지·체공·루프 경계, 공격의 포즈·소품 연결 | [걷기와 달리기](docs/locomotion-review.md) · [공격 클립](docs/attack-motion.md) |

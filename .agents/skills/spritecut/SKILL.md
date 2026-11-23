@@ -1,6 +1,6 @@
 ---
 name: spritecut
-description: Direct SpriteCut character and animated environment prop production from reference art, prepared parts or a bake recipe. Use to choose the starting stage and deliver engine-neutral sheets or reviews.
+description: Guide SpriteCut character animation, independent environment prop loops, and game UI mockup and static sprite extraction. Route reference art, prepared parts or an existing bake recipe to the requested deliverable.
 ---
 
 # SpriteCut 제작 총괄
@@ -9,13 +9,15 @@ description: Direct SpriteCut character and animated environment prop production
 
 현재 프로젝트의 지침과 에셋 배치를 먼저 읽는다. 등록된 `SKILL.md`의 실제 경로를 구하면 `.agents/skills/spritecut/`의 세 단계 위가 공유 SpriteCut 저장소다. 프로젝트가 특정 SpriteCut 체크아웃을 지정했다면 그 경로를 쓴다. 다른 스킬과 문서의 상대 링크는 해당 체크아웃의 원본 스킬 폴더를 기준으로 연다. 새 작업은 소비 프로젝트의 원화와 제작 기록, 공유 저장소의 [입출력 규격](../../../docs/format.md)으로 시작한다.
 
-작업 디렉터리는 소비 프로젝트에 둔다. 아래 및 하위 스킬의 `python -m spritecut`은 공유 저장소의 `.venv/Scripts/python.exe`(macOS·Linux는 `.venv/bin/python`)로 실행한다. 설치 절차는 [README](../../../README.md#다른-프로젝트에서-스킬-사용하기)에 있다. 기존 에셋 배치를 따르고, 새 캐릭터의 배치를 정할 때는 `artsource/spritecut/<캐릭터>/`를 제작 루트로 쓴다. 원화·레시피·버전별 시트·프리뷰는 프로젝트 안에 두고 채택한 세 재질 시트와 `clips.json`을 함께 납품한다. 프로젝트 제작 기록에 사용한 SpriteCut 커밋과 결과 경로를 남긴다.
+작업 디렉터리는 소비 프로젝트에 둔다. 아래 및 하위 스킬의 `python -m spritecut`은 공유 저장소의 `.venv/Scripts/python.exe`(macOS·Linux는 `.venv/bin/python`)로 실행한다. 설치 절차는 [README](../../../README.md#다른-프로젝트에서-스킬-사용하기)에 있다. 기존 에셋 배치를 따르고, 새 캐릭터의 배치를 정할 때는 `artsource/spritecut/<캐릭터>/`를 제작 루트로 쓴다. 원화·레시피·버전별 출력·프리뷰는 프로젝트 안에 둔다. 애니메이션 시트를 납품할 때는 채택한 세 재질 시트와 `clips.json`을 함께 전달한다. 프로젝트 제작 기록에 사용한 SpriteCut 커밋과 결과 경로를 남긴다.
 
 새 캐릭터 제작 폴더를 만들 때는 첫 원화를 `sources/vNNN/originals/`에 보관한 직후 `python -m spritecut viewer "캐릭터 제작 폴더"`를 실행한다. 제작 폴더 최상단에 설치된 HTML과 실행기를 함께 둔다. Windows에서는 `spritecut-viewer.cmd`, macOS와 Linux에서는 `python3 spritecut-viewer.py`로 열면 그 폴더가 바로 표시된다. 원화·재료·모션·프리뷰와 채택 기록의 변경은 새로고침으로 확인한다. 납품 시 운영체제에 맞는 실행기 경로를 전달한다.
 
 피드백이 캐릭터의 외형·타이밍에 관한 것이면 프로젝트의 재료나 클립 버전을 수정한다. 공용 계산 오류나 다른 프로젝트에도 적용할 제작 절차가 확인되면 공유 저장소의 `AGENTS.md`에 따라 필요한 도구·테스트·스킬·문서를 수정하고 검증한 단위로 로컬 커밋한다. 해당 수정의 영향을 받는 시트를 소비 프로젝트에서 다시 확인하고 새 커밋을 기록한다.
 
 ## 제작 단계 선택
+
+**UI 시안·정적 부품 분할**은 실제 표시 크기에서 고정 바탕과 동적 내용을 정한다. 구현용 부품은 투명 PNG와 배치 영역을 전달하고 실제 글자·아이콘으로 재조립해 본다. [시안 설계와 정적 부품 분할](../../../docs/ui-parts.md)
 
 **독립 이벤트·환경 소품**은 원화에서 움직일 구조나 재질을 고르고, 고정 몸체와 가동부를 나누어 짧은 대기 루프를 만든다. [소품 분할부터 장면 검수까지](../../../docs/authoring-workflow.md#독립-이벤트환경-소품의-대기-모션)
 
