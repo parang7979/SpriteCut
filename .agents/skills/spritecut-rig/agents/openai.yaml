@@ -1,0 +1,4 @@
+interface:
+  display_name: "SpriteCut 파츠·기준 리그"
+  short_description: "등록된 방향 원화에서 분할과 가림 보완, 관절·영향 영역을 저작합니다."
+  default_prompt: "$spritecut-rig 로 이 방향 원화의 파츠표와 기준 리그를 만들어 줘."

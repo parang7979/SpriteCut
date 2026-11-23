@@ -1,0 +1,4 @@
+interface:
+  display_name: "SpriteCut 제작 총괄"
+  short_description: "원화에서 캐릭터 재료·동작·시트까지 제작 단계를 연결합니다."
+  default_prompt: "$spritecut 로 이 캐릭터의 원화나 기존 제작 재료에서 요청한 동작을 시작해 줘."

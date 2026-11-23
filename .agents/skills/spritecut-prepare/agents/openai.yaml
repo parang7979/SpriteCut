@@ -1,0 +1,4 @@
+interface:
+  display_name: "SpriteCut 재료 준비"
+  short_description: "방향 원화와 파츠·관절을 검수하고 캐릭터 재료 버전을 만듭니다."
+  default_prompt: "$spritecut-prepare 로 이 원화에서 애니메이션 직전의 캐릭터 재료와 파츠표를 만들어 줘."

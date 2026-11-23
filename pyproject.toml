@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "spritecut"
+version = "0.1.0"
+description = "Engine-independent pixel cutout sprite sheet baker"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["Pillow>=9.2", "numpy>=1.23", "scipy>=1.9"]
+
+[project.scripts]
+spritecut = "spritecut.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["spritecut", "spritecut.*"]
+namespaces = false
+
+[tool.setuptools.package-data]
+spritecut = ["SPRITEKILN-LICENSE.txt"]
+"spritecut.review" = ["viewer.html"]

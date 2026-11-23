@@ -1,0 +1,4 @@
+interface:
+  display_name: "SpriteCut 애니메이션"
+  short_description: "버전이 고정된 캐릭터 재료로 동작 레시피와 검수용 시트를 만듭니다."
+  default_prompt: "$spritecut-animate 로 이 캐릭터의 제작 기준표를 읽고 요청한 동작을 만들어 실제 속도로 보여 줘."

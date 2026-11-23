@@ -1,0 +1,29 @@
+# Track authoring tools, their tests, skills and documentation. Production data
+# stays local, including recipes and previews whose extension is not an image.
+*
+!*/
+!/.gitignore
+!/README.md
+!/AGENTS.md
+!/pyproject.toml
+!/docs/**/*.md
+!/.agents/skills/**/*.md
+!/.agents/skills/**/*.yaml
+!/.agents/skills/**/*.py
+!/spritecut/**/*.py
+!/spritecut/review/viewer.html
+!/spritecut/*LICENSE*.txt
+!/tools/**/*.py
+!/tools/install_codex_skills.ps1
+!/tests/**/*.py
+
+/examples/
+/.codex-attachments/
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.local/
+.godot/
