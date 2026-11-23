@@ -17,7 +17,9 @@ For feedback about a character’s appearance or timing, revise the project’s 
 
 ## Choose a production stage
 
-**Actor and one-shot FX.** Use `spritecut fx` to render a PixelFX recipe, place
+**Hand-drawn one-shots.** Draw the contact, expansion and breakup poses on a transparent cel strip. Use `spritecut cel-fx` to stagger copies with different sizes, drift and facing. Inspect the first visible frame against the tool tip in the consuming scene. [Painted cel effects](../../../docs/format.md#painted-cel-effects)
+
+**Actor and particle FX.** Use `spritecut fx` to render a PixelFX recipe, place
 its pivot at a tool landmark on the contact frame, review both animations, and
 export the transparent effect atlas. Follow a moving attachment for a held
 effect or release it at contact for debris. [FX recipe and timing](../../../docs/format.md#one-shot-fx-over-an-actor-clip)

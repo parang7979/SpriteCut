@@ -571,3 +571,21 @@ The output contains a transparent PixelFX atlas (`effect.png`, `effect.json`)
 with its original pivot and frame durations, plus a lossless animated
 `preview.webp`. The preview advances at every actor and FX frame boundary
 and holds the last actor pose through any remaining effect frames.
+
+## Painted cel effects
+
+`spritecut cel-fx shot.json NEW_DIRECTORY` places copies of a painted horizontal RGBA strip on a timeline and bakes a standard one-shot `clips.json` bundle with color, normal and emissive maps. This command runs with the standard SpriteCut installation. Use `fx` for effects from the PixelFX catalog such as luminous particles.
+
+```json
+{
+  "version": 1, "clip": "puffs", "strip": "puff.png",
+  "source_pivot": [16, 28], "holds": [1, 2, 1], "frame_ms": 45,
+  "cell": [96, 64], "pivot": [18, 52],
+  "instances": [
+    {"delay": 0, "scale": 1, "start": [0, 0], "end": [20, -8]},
+    {"delay": 2, "scale": 0.65, "start": [8, 0], "end": [40, -3], "mirror_x": true}
+  ]
+}
+```
+
+The strip path resolves against the recipe. Its equal-width drawings share a source pivot measured from each cell's top left. One hold per drawing sets its exposure in whole output frames. Each instance plays the sequence once after its delay in frames, moving from start to end with quadratic ease-out. Positions are offsets from the output pivot, positive right and down. Instances paint back to front in list order. Leave room in the output cell for the largest silhouette throughout its path. A transparent final frame clears the effect.

@@ -10,6 +10,7 @@ COMMANDS = {
     "maps": ".render.maps",
     "bake": ".render.bake",
     "fx": ".render.fx",
+    "cel-fx": ".render.cel_fx",
     "views": ".prepare.views",
     "parts": ".prepare.parts",
     "parts-exposure": ".review.occlusion",
