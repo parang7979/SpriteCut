@@ -9,6 +9,7 @@ COMMANDS = {
     "pixelate": ".prepare.pixelate",
     "maps": ".render.maps",
     "bake": ".render.bake",
+    "fx": ".render.fx",
     "views": ".prepare.views",
     "parts": ".prepare.parts",
     "parts-exposure": ".review.occlusion",

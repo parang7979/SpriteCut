@@ -17,6 +17,11 @@ For feedback about a character’s appearance or timing, revise the project’s 
 
 ## Choose a production stage
 
+**Actor and one-shot FX.** Use `spritecut fx` to render a PixelFX recipe, place
+its pivot at a tool landmark on the contact frame, review both animations, and
+export the transparent effect atlas. Follow a moving attachment for a held
+effect or release it at contact for debris. [FX recipe and timing](../../../docs/format.md#one-shot-fx-over-an-actor-clip)
+
 **UI mockups and static parts.** Identify fixed backgrounds and dynamic content at actual display size. For implementation assets, deliver transparent PNGs and placement bounds and reassemble them with actual text and icons. [Mockup design and static part extraction](../../../docs/ui-parts.md)
 
 **Standalone event and environment props.** Identify the structure or material that should move, separate the stationary body and moving parts, and create a short idle loop. [Prop separation and scene review](../../../docs/authoring-workflow.md#idle-motion-for-standalone-event-and-environment-props)

@@ -20,3 +20,4 @@ namespaces = false
 [tool.setuptools.package-data]
 spritecut = ["SPRITEKILN-LICENSE.txt"]
 "spritecut.review" = ["viewer.html"]
+"spritecut.render" = ["pixelfx.mjs"]

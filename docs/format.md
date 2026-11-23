@@ -542,3 +542,32 @@ If a step omits `version`, the viewer selects the adopted revision, then falls b
 - For different cell sizes, the output encloses both pivot-aligned rectangles. Input pivot differences must be integers to preserve original pixels. All three materials use the same triangle deformation, interpolating normal directions, semitransparent edges, and emissive coverage together.
 - Default timing smoothly blends the two samples’ original durations. Use `ms` for one duration across all frames or an array of positive integers per frame. Contacts follow the source with the larger interpolation weight, choosing the destination at halfway. For movement, blend per-frame source velocities or cycle-average velocities and accumulate over output time. Source attack and sound events are excluded from the transition clip.
 - The output contains color, normal, and emissive PNGs and standard `clips.json` with rectangles, timing, pivot, contacts, and travel. Use a new output directory.
+# One-shot FX over an actor clip
+
+Run `spritecut fx shot.json new-output --pixelfx-root PATH` with Node 18 or newer.
+The optional renderer can also be selected with `PIXELFX_ROOT`. Paths in the
+recipe are relative to the recipe file. PixelFX modules are executable local
+JavaScript. Use a catalog ID, or provide an ID and your own module.
+
+```json
+{
+  "version": 1,
+  "clips": "sheets/clips.json",
+  "clip": "strike",
+  "cueFrame": 2,
+  "anchor": {"mode": "release", "point": [42, 36]},
+  "effect": {"id": "impacts/hit-spark", "options": {"seed": 19}}
+}
+```
+
+The zero-based cue starts the first effect frame. Positions are texels from the
+actor cell's top left. Use `points` with one position per actor frame for a
+moving tool. Use `follow` for attached sparks and `release` to lock debris at
+the cue position. The effect and clip share a texel scale. Author the effect at
+the clip's bake density. A local effect adds `"module": "my-impact.mjs"` to
+`effect`. The optional `background` is a preview color.
+
+The output contains a transparent PixelFX atlas (`effect.png`, `effect.json`)
+with its original pivot and frame durations, plus a lossless animated
+`preview.webp`. The preview advances at every actor and FX frame boundary
+and holds the last actor pose through any remaining effect frames.
