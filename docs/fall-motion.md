@@ -21,6 +21,18 @@ This changes the component parallel to the travel axis and preserves the perpend
 
 Check the trailing cloth, shoulders, and hood independently. If a soft hood looks spherical on impact, lower the crown locally with a smooth falloff toward the sides. Keep the lower rim and neck attachment registered, and carry the seam and trim with their owning cloth. Check the lower rim and pointed corner on the strong hold frame.
 
+## Transfer a fall onto the original cutouts
+
+Use this route when an existing fall has the right timing and direction and the character already has usable parts. A reference clip, including one with separately drawn poses, can supply the motion landmarks and exposure times. The registered cutouts supply the visible surfaces.
+
+1. Pin the prepared material revision and keep the approved rig's observed and repair channels together. Register the reference and rig against the same ground pivot. Mark the last usable entry pose, each planted heel and toe, pelvis, neck, crown, and any limb landmarks that drive the silhouette. Mark the frame times and deliberate releases. Reuse matching baked entry cells or the original pose keys so the change starts at a known silhouette.
+2. Key the pelvis and torso from the reference path and articulate the head separately around the neck. For a screen-space transfer, map the source pelvis and neck onto their posed positions and scale along that line while retaining the same cross-axis width. Use [depth motion](format.md#screen-plane-and-depth-rotation) when the camera needs to see the part turn in depth. Keep joint registration stable across the entry and ground projections.
+3. Solve each thigh and shin toward the planted ankle using the rig's original segment lengths and knee-bend direction. Keep the boot surface at its own heel and toe registration while the knee settles. Inspect the ankle on the baked color cells. When the geometry meets but the alpha leaves a gap, overlap the existing shin backing slightly behind the boot. Keep the boot's shape and contact fixed through that correction.
+4. For a backward roll that exposes the face, check the registered front or profile surfaces before drawing a new pose. Align the alternate surface at the same neck pivot and choose the exchange at the turn, where neighboring silhouettes agree. Compare the pixels immediately before, during, and after the exchange at game size. Keep the head settle articulated separately from torso impact.
+5. Bake the registered color, normal, and emissive channels together from the accepted rig. When replacing an active clip, compare frame sizes, rectangles, durations, and pivot with the consuming scene's current atlas before publishing. Keep the reference tracks, reviewed comparison, and adoption decision with the motion revision.
+
+Record the per-foot heel and toe drift from the actual rendered pixels at first contact through the hold. A matching track alone can hide a surface swap, a marking outside the visible sole, or a missing join. Review the native cell and check individual frames for detached pixels, especially at ankles, wrists, and the neck. Then check both directions and their mirrors in the consuming scene.
+
 ## Preserve the pixel silhouette
 
 Bake each pose from the registered original layers and resolve coverage at the final pixel grid. Use nearest-neighbor for enlarged inspection. Compare the planted boots, cloth hem, embroidered trim, hood seam, closed eyelids, and fingertip occlusion in the color sheet. If a seam fades, inspect its visibility and material ownership at the source and in the posed frame. Keep the edited parts in the same draw order and check corresponding color, normal, and emissive rectangles and pivots.
