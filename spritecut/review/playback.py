@@ -38,7 +38,11 @@ def read_clip(path, clip_name, *, channel="color"):
     return data, clip, frames, durations
 
 
-def playback(groups, labels, durations, pivot, loop, dest, advances, positions=None, periods=None):
+AXIS_COLORS = ("#74e5e0", "#ffc86f", "#e7a9fb", "#b8e490")
+
+
+def playback(groups, labels, durations, pivot, loop, dest, advances, positions=None, periods=None, *,
+             axis_panels=None):
     w, h = groups[0][0].size
     zoom = max(1, min(5, 256//max(w, h)))
     positions = positions or [None] * len(groups)
@@ -74,6 +78,21 @@ def playback(groups, labels, durations, pivot, loop, dest, advances, positions=N
                     if left <= px < left+field_width*zoom:
                         draw.line((px, floor+1, px, floor+3), fill="#92a9a5")
             tile = sequence[frame_idx].resize((w*zoom, h*zoom), Image.Resampling.NEAREST)
+            if axis_panels and axis_panels[j] is not None:
+                report, indices = axis_panels[j]
+                sample = report["frames"][indices[frame_idx]]
+                marks = ImageDraw.Draw(tile)
+                for name, line in sample["axes"].items():
+                    color = report["axes"][name]["color"]
+                    start, end = [tuple(np.asarray(p)*zoom)
+                                  for p in (line["origin_px"], line["tip_px"])]
+                    marks.line((start, end), fill="#17222d", width=4)
+                    marks.line((start, end), fill=color, width=2)
+                    x, y = end
+                    marks.ellipse((x-2, y-2, x+2, y+2), fill=color)
+                draw.text((width*(j+.5), h*zoom+36),
+                          f'Frame {sample["frame_index"]+1}  ·  {sample["elapsed_ms"]} ms',
+                          anchor="mt", fill="#e6efee", font=font(12))
             im.paste(tile, (left+round((position-low)*zoom), 32), tile)
         images.append(im)
         elapsed += durations[frame_idx]
@@ -98,6 +117,42 @@ def registered_paths(data, meta, count):
         raise ValueError("track samples must match the clip cell, pivot and frame count")
     names = data["landmarks"]
     return {k: [frame["points"][k] for frame in data["frames"]] for k in names}
+
+
+def pose_axis_report(paths, definitions, frames):
+    """Measure named screen-space axes and retain the authored contact timeline."""
+    legend = {}
+    lines = {}
+    for i, (name, origin, tip) in enumerate(definitions):
+        if name in legend or origin == tip or origin not in paths or tip not in paths:
+            raise ValueError("each axis needs a unique name and two distinct registered landmarks")
+        endpoints = np.array([paths[origin], paths[tip]], dtype=float)
+        if endpoints.shape != (2, len(frames), 2) or not np.isfinite(endpoints).all():
+            raise ValueError(f"axis {name}: expected finite XY landmarks for every frame")
+        legend[name] = {"origin_landmark": origin, "tip_landmark": tip,
+                        "color": AXIS_COLORS[i % len(AXIS_COLORS)]}
+        lines[name] = endpoints.transpose(1, 0, 2)
+    records = []
+    elapsed = 0
+    for i, frame in enumerate(frames):
+        axes = {}
+        for name, endpoints in lines.items():
+            origin, tip = endpoints[i]
+            dx, dy = tip-origin
+            length = math.hypot(dx, dy)
+            axes[name] = {"origin_px": origin.tolist(), "tip_px": tip.tolist(), "length_px": length,
+                          "clockwise_from_up_deg": math.degrees(math.atan2(dx, -dy)) if length else None}
+        records.append({"frame_index": i, "elapsed_ms": elapsed, "contacts": frame.get("contacts", []),
+                        "events": frame.get("events", []), "axes": axes})
+        elapsed += frame["ms"]
+    return {"axes": legend, "frames": records}
+
+
+def axis_argument(value):
+    fields = value.split(":")
+    if len(fields) != 3 or not all(fields):
+        raise argparse.ArgumentTypeError("expected NAME:ORIGIN:TIP")
+    return tuple(fields)
 
 
 def comparison_timeline(before, after, *others, hold_last=False):
@@ -172,17 +227,22 @@ def split_silhouettes(frames, durations, *, alpha_min, min_area_px):
 
 
 def clip_preview(current, output, clip_name, before=None, tracks=None, before_tracks=None,
-                 label="Current", before_label="Before", *, reference=None, check_gaps=False):
+                 label="Current", before_label="Before", *, reference=None, check_gaps=False,
+                 before_clip=None, axes=()):
     if output.exists():
         raise ValueError(f"output already exists: {output}")
-    if bool(tracks) != bool(before_tracks) or (tracks and not before):
+    if (before and bool(tracks) != bool(before_tracks)) or (not before and (before_tracks or (tracks and not axes))):
         raise ValueError("track comparison requires both track files and a before clip")
+    if axes and not tracks:
+        raise ValueError("axis review requires registered tracks")
+    if before_clip and not before:
+        raise ValueError("a comparison clip name requires a before manifest")
     if reference and not before:
         raise ValueError("reference comparison requires a before clip")
     data, clip, frames, durations = read_clip(current, clip_name)
     prior = None
     if before:
-        other, old_clip, prior, old_durations = read_clip(before, clip_name)
+        other, old_clip, prior, old_durations = read_clip(before, before_clip or clip_name)
         if (other["cell"] != data["cell"] or other["pivot"] != data["pivot"]
                 or old_clip["loop"] != clip["loop"]):
             raise ValueError("comparison requires matching cells, pivots and loop")
@@ -196,6 +256,8 @@ def clip_preview(current, output, clip_name, before=None, tracks=None, before_tr
         folder = Path(tmp)/"previews"
         folder.mkdir()
         result = {"clip": clip_name, "duration_ms": sum(durations), "label": label}
+        if before_clip:
+            result["before_clip"] = before_clip
         if check_gaps:
             thresholds = {"alpha_min": 96, "min_area_px": 4}
             gaps = {**thresholds, "connectivity": 8,
@@ -229,8 +291,9 @@ def clip_preview(current, output, clip_name, before=None, tracks=None, before_tr
                                             folder/("reference-before-after" if reference else "before-after"),
                                             advances, paths, periods)
         if tracks:
-            first = paths_for(before_tracks, data, len(prior))
             second = paths_for(tracks, data, len(frames))
+            first = paths_for(before_tracks, data, len(prior)) if prior is not None else None
+        if tracks and prior is not None:
             if first.keys() != second.keys():
                 raise ValueError("compared tracks must name the same landmarks")
             result["tracks"] = "tracks.png"
@@ -242,6 +305,22 @@ def clip_preview(current, output, clip_name, before=None, tracks=None, before_tr
                 metrics[key]["before"] = path_motion(first[key], old_durations, old_clip["loop"])
                 metrics[key]["after"] = path_motion(second[key], durations, clip["loop"])
             result["landmarks"] = metrics
+        if axes:
+            current_axes = pose_axis_report(second, axes, clip["frames"])
+            result["pose_axes"] = {"current": current_axes}
+            if prior is None:
+                result["axis_playback"] = playback(
+                    [frames], [label], durations, data["pivot"], clip["loop"], folder/"pose-axes",
+                    [advance], [positions], axis_panels=[(current_axes, range(len(frames)))])
+            else:
+                prior_axes = pose_axis_report(first, axes, old_clip["frames"])
+                result["pose_axes"]["before"] = prior_axes
+                panels = [(prior_axes, old_indices), (current_axes, new_indices)]
+                if reference:
+                    panels.insert(0, None)
+                result["axis_playback"] = playback(
+                    groups, labels, intervals, data["pivot"], clip["loop"], folder/"pose-axes",
+                    advances, paths, periods, axis_panels=panels)
         (folder/"index.json").write_text(json.dumps(result, indent=2, ensure_ascii=False)+"\n", encoding="utf-8")
         folder.rename(output)
     return output/"index.json"
@@ -253,6 +332,9 @@ def main(argv=None):
     parser.add_argument("output", type=Path)
     parser.add_argument("--clip", required=True)
     parser.add_argument("--before", type=Path)
+    parser.add_argument("--before-clip", help="clip name in the comparison manifest (defaults to --clip)")
+    parser.add_argument("--axis", dest="axes", action="append", type=axis_argument, default=[],
+                        metavar="NAME:ORIGIN:TIP", help="draw a directed axis between tracked landmarks")
     parser.add_argument("--check-gaps", action="store_true",
                         help="record frames with disconnected color silhouettes in index.json")
     parser.add_argument("--reference", type=Path, help="reference JSON with source, registration pivot and optional scale")
@@ -264,6 +346,6 @@ def main(argv=None):
     try:
         print(clip_preview(args.clips, args.output, args.clip, args.before, args.tracks,
                            args.before_tracks, args.label, args.before_label, reference=args.reference,
-                           check_gaps=args.check_gaps))
+                           check_gaps=args.check_gaps, before_clip=args.before_clip, axes=args.axes))
     except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"{error}\n")

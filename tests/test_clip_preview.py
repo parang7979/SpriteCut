@@ -9,6 +9,68 @@ from spritecut.clip_preview import clip_preview, path_motion
 
 
 class ClipPreviewTests(unittest.TestCase):
+    def test_compare_directions_with_registered_axes_and_contact_timing(self):
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            clips = self.clip(root/"sheets", [40, 60])
+            data = json.loads(clips.read_text())
+            front = data["clips"].pop("walk")
+            front.update(loop=False, cycle_advance_px=0)
+            back = {**front, "frames": [
+                {**front["frames"][0], "ms": 25, "contacts": ["near_boot"], "events": ["plant"]},
+                {**front["frames"][1], "ms": 75, "contacts": ["near_boot", "far_boot"]},
+            ]}
+            data["clips"] = {"front": front, "back": back}
+            clips.write_text(json.dumps(data))
+            tracks = {}
+            for direction, tips in (("front", [[1, 1], [0, 2]]), ("back", [[3, 1], [1, 3]])):
+                track = root/f"{direction}-tracks.json"
+                track.write_text(json.dumps({
+                    "cell": [4, 4], "pivot": [2, 3], "landmarks": ["hip", "neck"],
+                    "frames": [{"points": {"hip": [1, 3], "neck": tip}} for tip in tips],
+                }))
+                tracks[direction] = track
+            index = clip_preview(clips, root/"review", "back", before=clips, before_clip="front",
+                                 tracks=tracks["back"], before_tracks=tracks["front"],
+                                 axes=[("body", "hip", "neck")])
+            result = json.loads(index.read_text())
+            self.assertEqual(result["before_clip"], "front")
+            prior = result["pose_axes"]["before"]["frames"]
+            current = result["pose_axes"]["current"]["frames"]
+            self.assertEqual([frame["elapsed_ms"] for frame in prior], [0, 40])
+            self.assertEqual([frame["elapsed_ms"] for frame in current], [0, 25])
+            self.assertEqual([frame["axes"]["body"]["clockwise_from_up_deg"] for frame in prior], [0, -45])
+            self.assertEqual([frame["axes"]["body"]["clockwise_from_up_deg"] for frame in current], [45, None])
+            self.assertEqual(current[0]["contacts"], ["near_boot"])
+            self.assertEqual(current[0]["events"], ["plant"])
+            self.assertAlmostEqual(current[0]["axes"]["body"]["length_px"], 8**0.5)
+            with Image.open(index.parent/result["axis_playback"]) as image:
+                self.assertEqual(image.n_frames, 3)
+                self.assertEqual(image.convert("RGB").getpixel((75, 37)), (116, 229, 224))
+                self.assertEqual(image.convert("RGB").getpixel((245, 37)), (116, 229, 224))
+                for i, ms in enumerate([25, 15, 60]):
+                    image.seek(i)
+                    self.assertEqual(image.info["duration"], ms)
+
+    def test_single_clip_axes_and_invalid_landmarks(self):
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            clips = self.clip(root/"sheets", [40, 60])
+            track = root/"tracks.json"
+            track.write_text(json.dumps({
+                "cell": [4, 4], "pivot": [2, 3], "landmarks": ["heel", "crown"],
+                "frames": [{"points": {"heel": [2, 3], "crown": [3, 1]}}] * 2,
+            }))
+            index = clip_preview(clips, root/"review", "walk", tracks=track,
+                                 axes=[("fall", "heel", "crown")])
+            result = json.loads(index.read_text())
+            self.assertEqual(list(result["pose_axes"]), ["current"])
+            self.assertTrue((index.parent/result["axis_playback"]).is_file())
+            with self.assertRaisesRegex(ValueError, "registered landmarks"):
+                clip_preview(clips, root/"invalid", "walk", tracks=track,
+                             axes=[("fall", "heel", "missing")])
+            self.assertFalse((root/"invalid").exists())
+
     def test_gap_review_counts_islands_on_each_native_clock(self):
         with TemporaryDirectory() as temp:
             root = Path(temp)

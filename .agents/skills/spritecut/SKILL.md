@@ -30,6 +30,8 @@ effect or release it at contact for debris. [FX recipe and timing](../../../docs
 
 For new character motion, start with reference pose review and bone keying in the [animation skill](../spritecut-animate/SKILL.md). If two baked motions need connecting frames for a first step or acceleration, use that skill’s `transition` workflow to choose the joining frames and corresponding landmarks.
 
+For a top-down stumble or collapse, use registered contact and pose axes to review the transition into the fall, then verify the in-game direction and timing. [Top-down fall authoring and review](../../../docs/fall-motion.md).
+
 Match the available input to the requested deliverable. “Just the parts inventory,” “change only the arm using existing materials,” and “bake this recipe” have different entry points. Skills interpret the artwork and make artistic decisions. Use Python to evaluate verified recipes.
 
 - **New or revised artwork or parts.** Continue with [material preparation](../spritecut-prepare/SKILL.md). If the user needs only a directional sheet, finish with [view preparation](../spritecut-prepare-views/SKILL.md). Deliver materials when the request ends at a before-and-after repair inventory.

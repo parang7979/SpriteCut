@@ -63,6 +63,8 @@ spritecut preview sheets/clips.json preview --clip walk
 
 Use `motion-start` to create a working directory and record its parent revision. Compare foot contacts and stride with `foot-review` and `gait-review`, and inspect joint trajectories with `arcs`. For one-shot clips, inspect transitions and end poses with `jump-review`, `reaction-review`, or `attack-review`. Use `transition` to create connecting frames between two clips. Run `spritecut <command> --help` for arguments and options.
 
+For top-down stumbles and collapses, use `preview --axis` to compare registered torso, head, and fall directions at the authored frame times. [Top-down fall authoring and review](docs/fall-motion.md).
+
 ## Play sheets in an engine
 
 Copy the three PNGs and `clips.json` into the same directory. Read `clips[clip_name].frames` in order and crop the same `x, y, w, h` rectangle from each map. Coordinates are **pixels measured from the top left**. Align the cell’s `pivot` to the character anchor and display the frame for `ms` milliseconds. Using each sheet’s pivot keeps the anchor aligned across clips with different cell sizes.
