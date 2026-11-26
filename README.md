@@ -75,9 +75,11 @@ Read the repeat flag from `loop` and the planted parts from each frame’s `cont
 
 Run `spritecut viewer <production-directory>` on a character directory containing at least one of `sources`, `materials`, or `motions`. On Windows, open the generated `spritecut-viewer.cmd`. On macOS or Linux, run `python3 spritecut-viewer.py` in that directory. In the browser you can browse artwork and parts, play clips at their original speed, and adjust light direction and emission. Refresh after baking a revision to reread the production directory. [Viewer HTML](spritecut/review/viewer.html) · [Production directory structure](docs/production-pilot.md)
 
+Build static isometric tile and prop atlases with `python -m spritecut terrain build RECIPE OUTPUT`. See the [terrain format](docs/terrain.md) and [terrain skill](.agents/skills/spritecut-terrain/SKILL.md).
+
 ## Use the skills in another project
 
-The Codex production skills are optional. On Windows, install the repository’s virtual environment, then run the command below to register all five source directories as junctions in your user skills directory. The default is `~/.codex/skills`. If `CODEX_HOME` is set, the installer uses its `skills` subdirectory.
+The Codex production skills are optional. On Windows, install the repository’s virtual environment, then run the command below to register the production skill directories as junctions in your user skills directory. The default is `~/.codex/skills`. If `CODEX_HOME` is set, the installer uses its `skills` subdirectory.
 
 ```powershell
 .\tools\install_codex_skills.ps1

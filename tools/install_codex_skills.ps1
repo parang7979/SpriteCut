@@ -10,7 +10,7 @@ if (-not $SkillsDirectory) {
 }
 
 # Check the whole family before creating any links.
-$missing = foreach ($name in 'spritecut', 'spritecut-prepare', 'spritecut-prepare-views', 'spritecut-rig', 'spritecut-animate') {
+$missing = foreach ($name in 'spritecut', 'spritecut-prepare', 'spritecut-prepare-views', 'spritecut-rig', 'spritecut-animate', 'spritecut-terrain') {
     $source = Join-Path $sourceRoot $name
     if (-not (Test-Path -LiteralPath (Join-Path $source 'SKILL.md') -PathType Leaf)) {
         throw "Missing skill in checkout: $source"

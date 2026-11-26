@@ -1,0 +1,4 @@
+interface:
+  display_name: "SpriteCut Terrain"
+  short_description: "Build isometric tile and prop atlases from project artwork."
+  default_prompt: "$spritecut-terrain Check my terrain recipe, pack its atlases, and show the composition with ground contacts."

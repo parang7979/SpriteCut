@@ -8,6 +8,7 @@ COMMANDS = {
     "attack-review": ".review.attacks",
     "pixelate": ".prepare.pixelate",
     "maps": ".render.maps",
+    "terrain": ".render.terrain",
     "bake": ".render.bake",
     "fx": ".render.fx",
     "cel-fx": ".render.cel_fx",

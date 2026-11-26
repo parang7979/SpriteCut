@@ -1,5 +1,7 @@
 # Recipe and output format, version 1
 
+[Static terrain recipes and atlases](terrain.md) use their own versioned manifest.
+
 ## Import external motion
 
 If a GIF shows several characters or motions, first crop a fixed rectangle containing the target character’s full range of motion. Record the rectangle’s position and size in the source and the frame interval used. Sum decoded frame durations to locate timing changes such as takeoff, dash, and impact. Include the exposure time of consecutive identical poses.

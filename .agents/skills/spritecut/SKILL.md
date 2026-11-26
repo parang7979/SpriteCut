@@ -17,6 +17,8 @@ For feedback about a character’s appearance or timing, revise the project’s 
 
 ## Choose a production stage
 
+**Static battlefield tiles and props.** Use the [terrain skill](../spritecut-terrain/SKILL.md) for tile variants, scenery contacts, atlases, and composition review.
+
 **Hand-drawn one-shots.** Draw the contact, expansion and breakup poses on a transparent cel strip. Use `spritecut cel-fx` to stagger copies with different sizes, drift and facing. Inspect the first visible frame against the tool tip in the consuming scene. [Painted cel effects](../../../docs/format.md#painted-cel-effects)
 
 **Actor and particle FX.** Use `spritecut fx` to render a PixelFX recipe, place
