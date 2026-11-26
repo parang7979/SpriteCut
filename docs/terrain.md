@@ -2,6 +2,12 @@
 
 Use `python -m spritecut terrain check RECIPE` to check a recipe and `python -m spritecut terrain build RECIPE OUTPUT` to produce a static bundle. Supply project-authored images and choose the packing order in the recipe.
 
+## Prepare artwork
+
+Paint a continuous, overhead material for tile tops. Sample distinct regions and project them into diamonds at the target cell size. Keep high-contrast veins and distinctive landmarks away from repeated edges. Lock the one-pixel boundary after tonal correction and compare adjacent variants at native size.
+
+Paint scenery with transparent padding, a consistent quarter-view angle, and readable light and shadow shapes. Mark the middle of the prop's footprint on the original before shrinking it. The existing [view registration](format.md#directional-artwork-version-1) can place a painted silhouette at a fixed cell point. The simple `pixelate` command can inspect a centered silhouette before registration. Reduce colors after resampling and inspect partial alpha at foliage tips and other fine edges. Check shape and readability beside a unit in the actual engine.
+
 ## Recipe version 1
 
 | Key | Value |
