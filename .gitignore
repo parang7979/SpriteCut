@@ -16,6 +16,10 @@
 !/tools/**/*.py
 !/tools/install_codex_skills.ps1
 !/tests/**/*.py
+!/addons/spritecut_rig/*.gd
+!/addons/spritecut_rig/*.gd.uid
+!/addons/spritecut_rig/plugin.cfg
+!/tests/godot_rig/*.gd
 
 /examples/
 /.codex-attachments/

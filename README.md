@@ -71,6 +71,10 @@ Copy the three PNGs and `clips.json` into the same directory. Read `clips[clip_n
 
 Read the repeat flag from `loop` and the planted parts from each frame’s `contacts`. Locomotion clips carry travel per cycle in `cycle_advance_px` and may include cumulative per-frame position in `root_x_px`. The engine plays the baked data, so the shipped game can run without Python. [Output fields and coordinates](docs/format.md#bake-recipe)
 
+## Build an editable Godot skeleton
+
+Copy `addons/spritecut_rig` into a Godot project's `addons` folder and enable **SpriteCut Rig**. Choose **Project → Tools → Build SpriteCut Rig…** and open a SpriteCut parts bundle's `index.json`. The editor builds a native skeleton, textured polygons with editable weights, and an empty animation library for the selected view. [Installation, skinning and updates](docs/godot-rig.md)
+
 ## Production viewer
 
 Run `spritecut viewer <production-directory>` on a character directory containing at least one of `sources`, `materials`, or `motions`. On Windows, open the generated `spritecut-viewer.cmd`. On macOS or Linux, run `python3 spritecut-viewer.py` in that directory. In the browser you can browse artwork and parts, play clips at their original speed, and adjust light direction and emission. Refresh after baking a revision to reread the production directory. [Viewer HTML](spritecut/review/viewer.html) · [Production directory structure](docs/production-pilot.md)
