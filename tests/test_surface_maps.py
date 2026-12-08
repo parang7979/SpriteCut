@@ -56,3 +56,21 @@ class SurfaceMapTests(unittest.TestCase):
         Image.new("L", (2, 2)).save(self.root/"wrong.png")
         with self.assertRaises(SystemExit):
             main(self.args + ["--emit-mask", str(self.root/"wrong.png")])
+
+    def test_metallic_atlas_intersects_mask_palette_and_source_alpha(self):
+        with Image.open(self.art) as image:
+            image.putpixel((2, 1), (0, 0, 0, 255))
+            image.putpixel((3, 1), (205, 186, 162, 0))
+            image.save(self.art)
+        args = [str(self.art), "--frame-size", "2", "3"]
+        main(args + ["--metallic-color", "cebaa2", "--tolerance", "1"])
+        with Image.open(self.root/"art_metallic.png") as image:
+            self.assertEqual(image.mode, "L")
+            self.assertEqual(list(image.crop((0, 1, 4, 2)).getdata()), [128, 128, 0, 0])
+        main(args + ["--metallic-mask", str(self.root/"mask.png"), "--metallic-color", "cdbaa2", "--preview"])
+        with Image.open(self.root/"art_metallic.png") as image:
+            self.assertEqual(list(image.crop((0, 1, 4, 2)).getdata()), [0, 32, 0, 0])
+        self.assertTrue((self.root/"art_lighting.gif").is_file())
+        self.assertFalse((self.root/"art_emissive.png").exists())
+        with self.assertRaises(SystemExit):
+            main(args + ["--metallic-mask", str(self.art.parent/"missing.png")])

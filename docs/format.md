@@ -4,6 +4,8 @@
 
 ## Character cutout materials
 
+`python -m spritecut maps part.png --frame-size W H --metallic-mask hardware.png --preview` writes `part_metallic.png` beside the color artwork by default. The grayscale PNG uses black for matte pixels and white for the strongest metal response. Intermediate values retain mask luminance, mask alpha and source alpha. For palette-based art, repeat `--metallic-color RRGGBB` to select swatches and use `--tolerance N` for per-channel tolerance. A mask and palette together select their intersection. An atlas mask uses the full sheet coordinates. Sample this map with the color and normal UVs in the direct-light specular term. The mask does not emit light.
+
 For a single cutout, run `python -m spritecut maps part.png --frame-size W H --strength 1.15 --output-dir OUT`, using the full PNG dimensions including padding. For a sheet, use its registered cell dimensions. For a luminous object, add `--emit-mask mask.png` or combine `--emit-region X Y W H` with sampled `--emit-color RRGGBB` values and a small `--tolerance`. With no emitting surface, represent emission as zero coverage.
 
 Use the same crop, pivot and deformed UVs for color, +Y-up normals and emission. Attach emission to the owning part so foreground cutouts can cover it. Move a light across both sides of the pose to check the normals, then turn down both ambient and direct light to inspect emission at rest and at maximum deformation.

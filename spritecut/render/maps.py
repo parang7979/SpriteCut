@@ -1,4 +1,4 @@
-"""Generate normal and optional emissive maps for a regular PNG sprite grid.
+"""Generate normal, emissive and metallic maps for a regular PNG sprite grid.
 
 Install dependencies: python -m pip install Pillow numpy scipy
 Run from the project root:
@@ -51,15 +51,29 @@ def normal_map(frame, strength):
     return result
 
 
+def color_matches(frame, colors, tolerance):
+    rgb = frame[:, :, :3].astype(int)
+    matches = np.zeros(frame.shape[:2], dtype=bool)
+    for color in colors:
+        matches |= np.all(np.abs(rgb - color) <= tolerance, axis=2)
+    return matches
+
+
+def metallic_map(frame, coverage=None, colors=(), tolerance=0):
+    """Return 8-bit scalar metal coverage, clipped to the source silhouette."""
+    metal = frame[:, :, 3].copy()
+    if coverage is not None:
+        metal = ((metal.astype(np.uint16) * coverage + 127) // 255).astype(np.uint8)
+    if colors:
+        metal[~color_matches(frame, colors, tolerance)] = 0
+    return metal
+
+
 def emissive_map(frame, colors, tolerance, region):
     result = np.zeros_like(frame)
     inside = frame[:, :, 3] > 0
-    rgb = frame[:, :, :3].astype(int)
     if colors:
-        matches = np.zeros_like(inside)
-        for color in colors:
-            matches |= np.all(np.abs(rgb - color) <= tolerance, axis=2)
-        inside &= matches
+        inside &= color_matches(frame, colors, tolerance)
     if region:
         x, y, w, h = region
         selection = np.zeros_like(inside)
@@ -69,7 +83,7 @@ def emissive_map(frame, colors, tolerance, region):
     return result
 
 
-def lighting_preview(cells, size, duration, path):
+def lighting_preview(cells, size, duration, path, metal_cells=None):
     w, h = size
     scale = max(1, min(3, 256 // max(size)))
     panel_w, panel_h = max(92, w * scale), h * scale
@@ -83,6 +97,12 @@ def lighting_preview(cells, size, duration, path):
         direction = normal[:, :, :3].astype(float) / 127.5 - 1
         diffuse = np.maximum(0, direction @ light)
         panels = [("Source", rgb), ("Moving light", rgb * (0.28 + 0.93 * diffuse[:, :, None]))]
+        if metal_cells is not None:
+            half_vector = light + [0, 0, 1]
+            half_vector /= np.linalg.norm(half_vector)
+            highlight = np.clip(direction @ half_vector, 0, 1) ** 24
+            amount = metal_cells[i % len(cells)] * highlight * 0.65
+            panels.append(("Metal highlight", panels[1][1] + amount[:, :, None]))
         if emission is not None:
             coverage = emission[:, :, 3:] / np.maximum(source[:, :, 3:], 1)
             panels.append(("Dark + emission", rgb * 0.18 + emission[:, :, :3] * coverage))
@@ -105,7 +125,9 @@ def main(argv=None):
     parser.add_argument("--strength", type=float, default=1.15, help="normal slope multiplier (default: 1.15)")
     parser.add_argument("--emit-color", action="append", type=rgb_color, metavar="RRGGBB", help="emit this source color; repeat for more colors")
     parser.add_argument("--emit-tint", type=rgb_color, metavar="RRGGBB", help="replace the color of selected emitting pixels, retaining coverage")
-    parser.add_argument("--tolerance", type=int, default=0, help="maximum difference per RGB channel for --emit-color (0-255)")
+    parser.add_argument("--metallic-mask", type=Path, help="atlas-sized metal coverage PNG, luminance times alpha")
+    parser.add_argument("--metallic-color", action="append", type=rgb_color, metavar="RRGGBB", help="select a metal source color; repeat for more colors")
+    parser.add_argument("--tolerance", type=int, default=0, help="maximum difference per RGB channel for emission and metallic color selections (0-255)")
     parser.add_argument("--emit-region", type=int, nargs=4, metavar=("X", "Y", "W", "H"), help="emit pixels in this frame-local rectangle, optionally filtered by color")
     parser.add_argument("--preview", action="store_true", help="also render a moving-light comparison GIF")
     parser.add_argument("--emit-mask", type=Path, help="atlas-sized PNG mask, luminance times alpha")
@@ -124,8 +146,8 @@ def main(argv=None):
         parser.error("frame dimensions must be positive")
     if not math.isfinite(args.strength) or args.strength < 0:
         parser.error("--strength must be finite and nonnegative")
-    if not 0 <= args.tolerance <= 255 or (args.tolerance and not args.emit_color):
-        parser.error("--tolerance requires --emit-color and a value from 0 to 255")
+    if not 0 <= args.tolerance <= 255 or (args.tolerance and not (args.emit_color or args.metallic_color)):
+        parser.error("--tolerance requires a color selection and a value from 0 to 255")
     if args.frame_ms < 10:
         parser.error("GIF frame duration must be at least 10 ms")
     if args.emit_region:
@@ -145,6 +167,7 @@ def main(argv=None):
     reflection = None
     try:
         coverage = read_coverage(args.emit_mask, size) if args.emit_mask else None
+        metal_coverage = read_coverage(args.metallic_mask, size) if args.metallic_mask else None
         if args.reflect_surfaces:
             if size != (w, h):
                 parser.error("reflection surfaces require a single full-size frame")
@@ -157,6 +180,8 @@ def main(argv=None):
         parser.error(str(exc))
     normals = np.empty_like(source)
     emission = np.empty_like(source) if wants_emission else None
+    metal = metallic_map(source, metal_coverage, args.metallic_color, args.tolerance) if args.metallic_mask or args.metallic_color else None
+    metal_cells = [] if metal is not None and args.preview else None
     cells = []
     for y in range(0, source.shape[0], h):
         for x in range(0, source.shape[1], w):
@@ -174,6 +199,8 @@ def main(argv=None):
                     patch[patch[:, :, 3] > 0, :3] = args.emit_tint
             if args.preview:
                 cells.append((frame, normals[cell], None if emission is None else emission[cell]))
+                if metal_cells is not None:
+                    metal_cells.append(metal[cell])
 
     if args.normal_base:
         try:
@@ -182,7 +209,7 @@ def main(argv=None):
             parser.error(str(exc))
     folder = args.output_dir or args.sheet.parent
     folder.mkdir(parents=True, exist_ok=True)
-    for suffix, atlas in (("normal", normals), ("emissive", emission)):
+    for suffix, atlas in (("normal", normals), ("emissive", emission), ("metallic", metal)):
         if atlas is not None:
             path = folder / f"{args.sheet.stem}_{suffix}.png"
             Image.fromarray(atlas).save(path)
@@ -198,7 +225,7 @@ def main(argv=None):
             preview.save(folder / f"{name}_preview.png")
     if args.preview:
         path = folder / f"{args.sheet.stem}_lighting.gif"
-        lighting_preview(cells, (w, h), args.frame_ms, path)
+        lighting_preview(cells, (w, h), args.frame_ms, path, metal_cells)
         print(path)
 
 

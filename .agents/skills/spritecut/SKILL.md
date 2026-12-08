@@ -19,6 +19,8 @@ For feedback about a character’s appearance or timing, revise the project’s 
 
 **Character cutout materials.** When preparing or revising lit character parts, run `spritecut maps` on the final registered cutouts. Select emission per pose from the painted object and keep maps in its texture coordinates through rigging and shader deformation. Verify the result under a moving light and in darkness. [Character normals and emission](../../../docs/format.md#character-cutout-materials)
 
+For metal hardware, use `--metallic-mask` with a registered grayscale selection, or `--metallic-color` for palette-separated parts. Move a point light across the object to verify the highlight follows its surface and disappears when the light turns off.
+
 **Painted stage materials.** Use `maps --normal-base` for broad planes with artwork detail, `--emit-mask` for a painted luminous region, and `--reflect-surfaces` for a static stage's material map and projection axes. Preview actor contact, moving lights and surface edges in the consuming scene. [Material masks and reflection fields](../../../docs/format.md#freeform-material-masks-and-planar-reflections)
 
 **Static battlefield tiles and props.** Use the [terrain skill](../spritecut-terrain/SKILL.md) for tile variants, scenery contacts, atlases, and composition review.
