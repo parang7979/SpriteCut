@@ -17,6 +17,8 @@ For feedback about a character’s appearance or timing, revise the project’s 
 
 ## Choose a production stage
 
+**Painted stage materials.** Use `maps --normal-base` for broad planes with artwork detail, `--emit-mask` for a painted luminous region, and `--reflect-surfaces` for a static stage's material map and projection axes. Preview actor contact, moving lights and surface edges in the consuming scene. [Material masks and reflection fields](../../../docs/format.md#freeform-material-masks-and-planar-reflections)
+
 **Static battlefield tiles and props.** Use the [terrain skill](../spritecut-terrain/SKILL.md) for tile variants, scenery contacts, atlases, and composition review.
 
 **Hand-drawn one-shots.** Draw the contact, expansion and breakup poses on a transparent cel strip. Use `spritecut cel-fx` to stagger copies with different sizes, drift and facing. Inspect the first visible frame against the tool tip in the consuming scene. [Painted cel effects](../../../docs/format.md#painted-cel-effects)

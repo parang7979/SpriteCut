@@ -2,6 +2,20 @@
 
 [Static terrain recipes and atlases](terrain.md) use their own versioned manifest.
 
+## Freeform material masks and planar reflections
+
+`spritecut maps art.png --frame-size W H --normal-base planes.png --emit-mask glass.png --emit-tint FFC47D` combines the authored +Y-up normal with normal detail from the artwork. Emission uses source alpha multiplied by mask luminance and mask alpha. Color and rectangle filters can further restrict the selection. Masks and the base normal use the full artwork dimensions, including for multi-cell sheets.
+
+For a static stage, pass `--reflect-surfaces surfaces.json`. A recipe such as the following paints each material in source pixel coordinates. Mask filenames resolve beside the recipe. White selects a surface, black leaves earlier values in place, and gray blends them. Regions are applied in order. The source alpha clips the final map.
+
+```json
+{"version":1,"size":[800,500],"wall_axis_y":320,"actor_axis_y":350,
+ "surfaces":[{"mask":"water.png","strength":1,"ripple":0.8,"blur":0.05},
+             {"mask":"damp.png","strength":0.2,"ripple":0,"blur":0.7}]}
+```
+
+The RGB data texture stores strength, horizontal ripple and blur as linear bytes. Import without sRGB conversion. The JSON names the map and stores size and projection axes in pixels from the top. Optional positive `wall_scale_y` and `actor_scale_y` compress or stretch the mirror vertically (default 1). Add `--reflect-preview` to inspect one fixed phase or `--reflect-preview actor.png` to place an actual-size cutout with its lower alpha bound on the actor axis. The water boundary clips the result independently. The game renders live actors and excludes UI and the water itself.
+
 ## Import external motion
 
 If a GIF shows several characters or motions, first crop a fixed rectangle containing the target character’s full range of motion. Record the rectangle’s position and size in the source and the frame interval used. Sum decoded frame durations to locate timing changes such as takeoff, dash, and impact. Include the exposure time of consecutive identical poses.

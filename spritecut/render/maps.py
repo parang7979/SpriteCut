@@ -10,12 +10,18 @@ their original atlas positions. The normal map uses positive Y toward the top.
 """
 
 import argparse
+import json
 import math
 from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageColor, ImageDraw
 from scipy.ndimage import distance_transform_edt, gaussian_filter
+
+if __package__:
+    from .surfaces import add_normal_detail, read_coverage, reflection_preview, reflect_surfaces
+else:
+    from surfaces import add_normal_detail, read_coverage, reflection_preview, reflect_surfaces
 
 
 def rgb_color(value):
@@ -78,7 +84,8 @@ def lighting_preview(cells, size, duration, path):
         diffuse = np.maximum(0, direction @ light)
         panels = [("Source", rgb), ("Moving light", rgb * (0.28 + 0.93 * diffuse[:, :, None]))]
         if emission is not None:
-            panels.append(("Dark + emission", rgb * 0.18 + emission[:, :, :3]))
+            coverage = emission[:, :, 3:] / np.maximum(source[:, :, 3:], 1)
+            panels.append(("Dark + emission", rgb * 0.18 + emission[:, :, :3] * coverage))
         canvas = Image.new("RGB", (panel_w * len(panels), panel_h + 20), (31, 33, 42))
         draw = ImageDraw.Draw(canvas)
         for j, (label, pixels) in enumerate(panels):
@@ -101,10 +108,16 @@ def main(argv=None):
     parser.add_argument("--tolerance", type=int, default=0, help="maximum difference per RGB channel for --emit-color (0-255)")
     parser.add_argument("--emit-region", type=int, nargs=4, metavar=("X", "Y", "W", "H"), help="emit pixels in this frame-local rectangle, optionally filtered by color")
     parser.add_argument("--preview", action="store_true", help="also render a moving-light comparison GIF")
+    parser.add_argument("--emit-mask", type=Path, help="atlas-sized PNG mask, luminance times alpha")
+    parser.add_argument("--normal-base", type=Path, help="atlas-sized +Y-up base normal for large forms")
+    parser.add_argument("--reflect-surfaces", type=Path, help="static artwork reflection recipe (JSON)")
+    parser.add_argument("--reflect-preview", nargs="?", const="", metavar="ACTOR_PNG",
+                        help="render the painted reflection with an optional foot-aligned actor")
     parser.add_argument("--frame-ms", type=int, default=100, help="GIF frame duration in milliseconds (default: 100)")
     parser.add_argument("--output-dir", type=Path, help="output folder (default: input folder)")
     args = parser.parse_args(argv)
-    if args.emit_tint and not (args.emit_color or args.emit_region):
+    wants_emission = bool(args.emit_color or args.emit_region or args.emit_mask)
+    if args.emit_tint and not wants_emission:
         parser.error("--emit-tint requires an emissive selection")
     w, h = args.frame_size
     if min(w, h) < 1:
@@ -128,8 +141,22 @@ def main(argv=None):
     except OSError as exc:
         parser.error(str(exc))
 
+    size = (source.shape[1], source.shape[0])
+    reflection = None
+    try:
+        coverage = read_coverage(args.emit_mask, size) if args.emit_mask else None
+        if args.reflect_surfaces:
+            if size != (w, h):
+                parser.error("reflection surfaces require a single full-size frame")
+            reflection = reflect_surfaces(args.reflect_surfaces, size, source[:, :, 3])
+        if args.reflect_preview is not None:
+            if reflection is None:
+                parser.error("--reflect-preview requires --reflect-surfaces")
+            preview = reflection_preview(source, *reflection, args.reflect_preview)
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
     normals = np.empty_like(source)
-    emission = np.empty_like(source) if args.emit_color or args.emit_region else None
+    emission = np.empty_like(source) if wants_emission else None
     cells = []
     for y in range(0, source.shape[0], h):
         for x in range(0, source.shape[1], w):
@@ -138,12 +165,21 @@ def main(argv=None):
             normals[cell] = normal_map(frame, args.strength)
             if emission is not None:
                 emission[cell] = emissive_map(frame, args.emit_color, args.tolerance, args.emit_region)
+                if coverage is not None:
+                    patch = emission[cell]
+                    patch[:, :, 3] = (patch[:, :, 3].astype(np.uint16) * coverage[cell] + 127) // 255
+                    patch[patch[:, :, 3] == 0] = 0
                 if args.emit_tint:
                     patch = emission[cell]
                     patch[patch[:, :, 3] > 0, :3] = args.emit_tint
             if args.preview:
                 cells.append((frame, normals[cell], None if emission is None else emission[cell]))
 
+    if args.normal_base:
+        try:
+            add_normal_detail(args.normal_base, normals)
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
     folder = args.output_dir or args.sheet.parent
     folder.mkdir(parents=True, exist_ok=True)
     for suffix, atlas in (("normal", normals), ("emissive", emission)):
@@ -151,6 +187,15 @@ def main(argv=None):
             path = folder / f"{args.sheet.stem}_{suffix}.png"
             Image.fromarray(atlas).save(path)
             print(path)
+    if reflection is not None:
+        packed, metadata = reflection
+        name = f"{args.sheet.stem}_reflection"
+        packed.save(folder / f"{name}.png")
+        metadata["map"] = f"{name}.png"
+        (folder / f"{name}.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
+        print(folder / f"{name}.json")
+        if args.reflect_preview is not None:
+            preview.save(folder / f"{name}_preview.png")
     if args.preview:
         path = folder / f"{args.sheet.stem}_lighting.gif"
         lighting_preview(cells, (w, h), args.frame_ms, path)
