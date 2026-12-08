@@ -2,6 +2,12 @@
 
 [Static terrain recipes and atlases](terrain.md) use their own versioned manifest.
 
+## Character cutout materials
+
+For a single cutout, run `python -m spritecut maps part.png --frame-size W H --strength 1.15 --output-dir OUT`, using the full PNG dimensions including padding. For a sheet, use its registered cell dimensions. For a luminous object, add `--emit-mask mask.png` or combine `--emit-region X Y W H` with sampled `--emit-color RRGGBB` values and a small `--tolerance`. With no emitting surface, represent emission as zero coverage.
+
+Use the same crop, pivot and deformed UVs for color, +Y-up normals and emission. Attach emission to the owning part so foreground cutouts can cover it. Move a light across both sides of the pose to check the normals, then turn down both ambient and direct light to inspect emission at rest and at maximum deformation.
+
 ## Freeform material masks and planar reflections
 
 `spritecut maps art.png --frame-size W H --normal-base planes.png --emit-mask glass.png --emit-tint FFC47D` combines the authored +Y-up normal with normal detail from the artwork. Emission uses source alpha multiplied by mask luminance and mask alpha. Color and rectangle filters can further restrict the selection. Masks and the base normal use the full artwork dimensions, including for multi-cell sheets.
